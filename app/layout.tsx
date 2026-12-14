@@ -13,7 +13,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <body className="bg-slate-100 text-slate-900 antialiased">{children}</body>
+      <body className="bg-white text-[#202124] antialiased selection:bg-[#D2E3FC] selection:text-[#174EA6]">
+        {children}
+      </body>
     </html>
   );
 }

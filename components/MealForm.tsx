@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CheckCircle2, Lock, Search, Save } from 'lucide-react';
+import { Check, Lock, Search } from 'lucide-react';
 import { supabase, MealConfig, MealSlotKey } from '@/lib/supabase';
 
 const DEFAULT_MEALS: Record<MealSlotKey, boolean> = {
@@ -51,10 +51,10 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
 
       if (data && data.meals) {
         setMeals({ ...DEFAULT_MEALS, ...data.meals });
-        setStatusMsg({ type: 'ok', text: '기존 신청 내역을 불러왔습니다. 수정 후 저장을 눌러주세요.' });
+        setStatusMsg({ type: 'ok', text: `${name.trim()}님의 신청 내역을 불러왔습니다. 식사 여부를 선택 후 저장하세요.` });
       } else {
         setMeals(DEFAULT_MEALS);
-        setStatusMsg({ type: 'ok', text: '신규 신청자입니다. 식사하실 일정을 선택 후 저장해주세요.' });
+        setStatusMsg({ type: 'ok', text: `${name.trim()}님(신규) — 식사하실 일정을 선택 후 저장하세요.` });
       }
       setIsLoaded(true);
     } catch (err: any) {
@@ -91,7 +91,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
       if (error) {
         setStatusMsg({ type: 'err', text: '저장에 실패했습니다: ' + error.message });
       } else {
-        setStatusMsg({ type: 'ok', text: '식사 신청 내역이 실시간으로 저장되었습니다!' });
+        setStatusMsg({ type: 'ok', text: '식사 신청 내역이 실시간으로 저장되었습니다.' });
       }
     } catch (err: any) {
       setSaving(false);
@@ -102,91 +102,94 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
   const sortedConfigs = [...mealConfigs].sort((a, b) => a.sort_order - b.sort_order);
 
   return (
-    <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-      <p className="text-xs text-slate-500 mb-4">
-        본인 확인 후 2/24(수) 저녁 ~ 2/27(토) 점심 식사 여부를 체크해주세요.
-      </p>
-
-      <form onSubmit={handleLookup} className="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4">
-        <input
-          type="text"
-          placeholder="성함 (예: 홍길동)"
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            setIsLoaded(false);
-          }}
-          className="sm:col-span-5 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-        <input
-          type="text"
-          inputMode="numeric"
-          maxLength={4}
-          placeholder="휴대폰 뒤 4자리"
-          value={phoneLast4}
-          onChange={(e) => {
-            setPhoneLast4(e.target.value.replace(/\D/g, ''));
-            setIsLoaded(false);
-          }}
-          className="sm:col-span-4 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-        <button
-          type="submit"
-          disabled={loading}
-          className="sm:col-span-3 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center justify-center gap-1.5 transition"
-        >
-          <Search className="w-4 h-4" />
-          {loading ? '조회중...' : '조회 / 신청'}
-        </button>
+    <div>
+      <form onSubmit={handleLookup} className="mb-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center bg-white border border-[#DFE1E5] hover:shadow-google focus-within:shadow-google rounded-2xl sm:rounded-full px-4 py-1.5 transition">
+          <div className="flex items-center flex-1 py-1.5 sm:py-0">
+            <Search className="w-4 h-4 text-[#9AA0A6] mr-3 shrink-0" />
+            <input
+              type="text"
+              placeholder="성함 입력 (예: 홍길동)"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setIsLoaded(false);
+              }}
+              className="w-full text-sm text-[#202124] placeholder-[#80868B] bg-transparent focus:outline-none"
+            />
+          </div>
+          <div className="hidden sm:block w-px h-5 bg-[#DADCE0] mx-3" />
+          <div className="flex items-center justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F1F3F4]">
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={4}
+              placeholder="휴대폰 뒤 4자리"
+              value={phoneLast4}
+              onChange={(e) => {
+                setPhoneLast4(e.target.value.replace(/\D/g, ''));
+                setIsLoaded(false);
+              }}
+              className="w-32 text-sm text-[#202124] placeholder-[#80868B] bg-transparent focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-4 py-1.5 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs sm:text-sm font-medium transition shrink-0"
+            >
+              {loading ? '조회중...' : '조회'}
+            </button>
+          </div>
+        </div>
       </form>
 
       {statusMsg && (
         <div
-          className={`p-3 rounded-xl text-xs font-medium mb-4 ${
+          className={`px-4 py-2.5 rounded-xl text-xs font-medium mb-4 border ${
             statusMsg.type === 'ok'
-              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-              : 'bg-rose-50 text-rose-700 border border-rose-200'
+              ? 'bg-[#E6F4EA] text-[#137333] border-[#CEEAD6]'
+              : 'bg-[#FCE8E6] text-[#C5221F] border-[#FAD2CF]'
           }`}
         >
           {statusMsg.text}
         </div>
       )}
 
-      <div className={`space-y-2.5 ${!isLoaded ? 'opacity-60 pointer-events-none' : ''}`}>
+      <div className={`space-y-2 ${!isLoaded ? 'opacity-65 pointer-events-none' : ''}`}>
         {sortedConfigs.map((cfg) => {
           const checked = !!meals[cfg.slot_key];
           return (
             <div
               key={cfg.slot_key}
               onClick={() => toggleMeal(cfg.slot_key, cfg.is_locked)}
-              className={`p-3.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 ${
+              className={`px-4 py-3.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3 ${
                 cfg.is_locked
-                  ? 'bg-slate-100 border-slate-200 cursor-not-allowed'
+                  ? 'bg-[#F8F9FA] border-[#DADCE0] cursor-not-allowed'
                   : checked
-                  ? 'bg-blue-50/70 border-blue-500'
-                  : 'bg-white border-slate-200 hover:border-slate-300'
+                  ? 'bg-[#E8F0FE]/60 border-[#1A73E8]'
+                  : 'bg-white border-[#DADCE0] hover:bg-[#F8F9FA]'
               }`}
             >
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm text-slate-900">{cfg.label}</span>
+                  <span className="font-medium text-sm text-[#202124]">{cfg.label}</span>
                   {cfg.is_locked && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
-                      <Lock className="w-3 h-3" /> 신청마감
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F1F3F4] text-[#5F6368]">
+                      <Lock className="w-3 h-3" /> 마감
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-600 mt-1">메뉴: {cfg.menu}</p>
+                <p className="text-xs text-[#5F6368] mt-1">{cfg.menu}</p>
               </div>
 
               <div
-                className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 border ${
+                className={`w-5 h-5 rounded flex items-center justify-center shrink-0 border transition ${
                   checked
-                    ? 'bg-blue-600 border-blue-600 text-white'
-                    : 'border-slate-300 bg-white'
+                    ? 'bg-[#1A73E8] border-[#1A73E8] text-white'
+                    : 'border-[#5F6368] bg-white'
                 }`}
               >
-                {checked && <CheckCircle2 className="w-4 h-4" />}
+                {checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
               </div>
             </div>
           );
@@ -194,16 +197,24 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
       </div>
 
       {isLoaded && (
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="mt-4 w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition"
-        >
-          <Save className="w-4 h-4" />
-          {saving ? '저장 중...' : '식사 신청 내역 저장하기'}
-        </button>
+        <div className="mt-5 flex justify-center gap-3">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="px-6 py-2.5 rounded-md bg-[#1A73E8] hover:bg-[#1557B0] text-white font-medium text-sm shadow-sm transition"
+          >
+            {saving ? '저장 중...' : '식사 신청 저장'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMeals(DEFAULT_MEALS)}
+            className="px-4 py-2.5 rounded-md bg-[#F8F9FA] hover:bg-[#F1F3F4] border border-[#F8F9FA] hover:border-[#DADCE0] text-[#3C4043] font-medium text-sm transition"
+          >
+            선택 초기화
+          </button>
+        </div>
       )}
-    </section>
+    </div>
   );
 }

@@ -1,5 +1,5 @@
--- 0. 사이트 설정 테이블 (메인 제목, 기간, 부제목, ADMIN 비밀번호 관리)
-CREATE TABLE IF NOT EXISTS seminar_settings (
+-- 0. 사이트 설정 테이블
+CREATE TABLE IF NOT EXISTS public.seminar_settings (
   id INT PRIMARY KEY DEFAULT 1,
   badge_text TEXT NOT NULL DEFAULT '2026. 02. 24(수) — 02. 27(토)',
   main_title TEXT NOT NULL DEFAULT '2026 정기 세미나 포털',
@@ -8,12 +8,12 @@ CREATE TABLE IF NOT EXISTS seminar_settings (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-INSERT INTO seminar_settings (id, badge_text, main_title, sub_title, admin_pin)
+INSERT INTO public.seminar_settings (id, badge_text, main_title, sub_title, admin_pin)
 VALUES (1, '2026. 02. 24(수) — 02. 27(토)', '2026 정기 세미나 포털', '일정 확인 · 식사 신청 · 오시는 길 내비게이션 연결', '1234')
 ON CONFLICT (id) DO NOTHING;
 
 -- 1. 식사 신청 테이블
-CREATE TABLE IF NOT EXISTS meal_registrations (
+CREATE TABLE IF NOT EXISTS public.meal_registrations (
   user_key TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   phone_last4 TEXT NOT NULL,
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS meal_registrations (
 );
 
 -- 2. 식사 메뉴 및 마감 설정 테이블
-CREATE TABLE IF NOT EXISTS meal_configs (
+CREATE TABLE IF NOT EXISTS public.meal_configs (
   slot_key TEXT PRIMARY KEY,
   label TEXT NOT NULL,
   menu TEXT NOT NULL DEFAULT '메뉴 준비중',
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS meal_configs (
   sort_order INT NOT NULL
 );
 
-INSERT INTO meal_configs (slot_key, label, menu, is_locked, sort_order) VALUES
+INSERT INTO public.meal_configs (slot_key, label, menu, is_locked, sort_order) VALUES
   ('24_dinner', '2/24(수) 저녁식사', '한식 정식 (제육볶음 및 된장찌개)', FALSE, 1),
   ('25_lunch',  '2/25(목) 점심식사', '소불고기 전골 백반', FALSE, 2),
   ('25_dinner', '2/25(목) 저녁식사', '바비큐 특식 뷔페', FALSE, 3),
@@ -40,7 +40,7 @@ INSERT INTO meal_configs (slot_key, label, menu, is_locked, sort_order) VALUES
 ON CONFLICT (slot_key) DO NOTHING;
 
 -- 3. 세미나 장소(내비게이션 연동용) 테이블
-CREATE TABLE IF NOT EXISTS seminar_locations (
+CREATE TABLE IF NOT EXISTS public.seminar_locations (
   id SERIAL PRIMARY KEY,
   title TEXT NOT NULL,
   address TEXT NOT NULL,
@@ -49,12 +49,12 @@ CREATE TABLE IF NOT EXISTS seminar_locations (
   note TEXT
 );
 
-INSERT INTO seminar_locations (id, title, address, lat, lng, note) VALUES
+INSERT INTO public.seminar_locations (id, title, address, lat, lng, note) VALUES
   (1, '세미나 본관 (연수원)', '강원특별자치도 평창군 대관령면 올림픽로 715', 37.6599, 128.6705, '정문 주차장 이용 가능')
 ON CONFLICT (id) DO NOTHING;
 
 -- 4. 세미나 일정표 테이블
-CREATE TABLE IF NOT EXISTS seminar_schedules (
+CREATE TABLE IF NOT EXISTS public.seminar_schedules (
   id SERIAL PRIMARY KEY,
   day_key TEXT NOT NULL,
   time_range TEXT NOT NULL,
@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS seminar_schedules (
   sort_order INT NOT NULL DEFAULT 0
 );
 
-INSERT INTO seminar_schedules (day_key, time_range, title, location, speaker, sort_order) VALUES
+INSERT INTO public.seminar_schedules (day_key, time_range, title, location, speaker, sort_order) VALUES
   ('24', '14:00 - 15:00', '등록 및 숙소 배정', '본관 1층 로비', '운영팀', 1),
   ('24', '15:00 - 17:30', '오프닝 및 기조강연', '대강당', '김대표', 2),
   ('24', '18:00 - 19:30', '저녁식사 및 네트워킹', '식당동', '', 3),
@@ -78,34 +78,38 @@ INSERT INTO seminar_schedules (day_key, time_range, title, location, speaker, so
   ('27', '12:00 - 13:30', '점심식사 후 해산', '식당동', '', 2);
 
 -- RLS 활성화 및 공개 정책
-ALTER TABLE seminar_settings ENABLE ROW LEVEL SECURITY;
-ALTER TABLE meal_registrations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE meal_configs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE seminar_locations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE seminar_schedules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.seminar_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.meal_registrations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.meal_configs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.seminar_locations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.seminar_schedules ENABLE ROW LEVEL SECURITY;
 
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'seminar_settings' AND policyname = 'Public access seminar_settings') THEN
-    CREATE POLICY "Public access seminar_settings" ON seminar_settings FOR ALL USING (true) WITH CHECK (true);
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'seminar_settings' AND policyname = 'Public access seminar_settings') THEN
+    CREATE POLICY "Public access seminar_settings" ON public.seminar_settings FOR ALL USING (true) WITH CHECK (true);
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'meal_registrations' AND policyname = 'Public access meal_registrations') THEN
-    CREATE POLICY "Public access meal_registrations" ON meal_registrations FOR ALL USING (true) WITH CHECK (true);
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'meal_registrations' AND policyname = 'Public access meal_registrations') THEN
+    CREATE POLICY "Public access meal_registrations" ON public.meal_registrations FOR ALL USING (true) WITH CHECK (true);
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'meal_configs' AND policyname = 'Public access meal_configs') THEN
-    CREATE POLICY "Public access meal_configs" ON meal_configs FOR ALL USING (true) WITH CHECK (true);
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'meal_configs' AND policyname = 'Public access meal_configs') THEN
+    CREATE POLICY "Public access meal_configs" ON public.meal_configs FOR ALL USING (true) WITH CHECK (true);
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'seminar_locations' AND policyname = 'Public access seminar_locations') THEN
-    CREATE POLICY "Public access seminar_locations" ON seminar_locations FOR ALL USING (true) WITH CHECK (true);
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'seminar_locations' AND policyname = 'Public access seminar_locations') THEN
+    CREATE POLICY "Public access seminar_locations" ON public.seminar_locations FOR ALL USING (true) WITH CHECK (true);
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'seminar_schedules' AND policyname = 'Public access seminar_schedules') THEN
-    CREATE POLICY "Public access seminar_schedules" ON seminar_schedules FOR ALL USING (true) WITH CHECK (true);
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'seminar_schedules' AND policyname = 'Public access seminar_schedules') THEN
+    CREATE POLICY "Public access seminar_schedules" ON public.seminar_schedules FOR ALL USING (true) WITH CHECK (true);
   END IF;
 END $$;
 
--- Realtime 구독 활성화
-ALTER PUBLICATION supabase_realtime ADD TABLE seminar_settings;
-ALTER PUBLICATION supabase_realtime ADD TABLE meal_registrations;
-ALTER PUBLICATION supabase_realtime ADD TABLE meal_configs;
-ALTER PUBLICATION supabase_realtime ADD TABLE seminar_locations;
-ALTER PUBLICATION supabase_realtime ADD TABLE seminar_schedules;
+DO $$
+BEGIN
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.seminar_settings; EXCEPTION WHEN duplicate_object THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.meal_registrations; EXCEPTION WHEN duplicate_object THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.meal_configs; EXCEPTION WHEN duplicate_object THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.seminar_locations; EXCEPTION WHEN duplicate_object THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.seminar_schedules; EXCEPTION WHEN duplicate_object THEN NULL; END;
+END $$;
+
+NOTIFY pgrst, 'reload schema';

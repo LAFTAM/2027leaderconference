@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { MapPin } from 'lucide-react';
+import { MapPin, ExternalLink } from 'lucide-react';
 import { SeminarLocation } from '@/lib/supabase';
 
 declare global {
@@ -67,56 +67,69 @@ export default function NaviButtons({ locations }: { locations: SeminarLocation[
 
   if (!locations.length) {
     return (
-      <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-        <p className="text-sm text-slate-400 text-center py-4">등록된 목적지 정보가 없습니다.</p>
-      </section>
+      <div className="py-6 text-center text-sm text-[#70757A]">
+        등록된 목적지 정보가 없습니다.
+      </div>
     );
   }
 
   return (
-    <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-      <div className="space-y-4">
-        {locations.map((loc) => (
-          <div key={loc.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="font-bold text-slate-900 text-base">{loc.title}</h3>
-                <p className="text-sm text-slate-600 flex items-center gap-1 mt-1">
-                  <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span>{loc.address}</span>
-                </p>
-                {loc.note && (
-                  <p className="text-xs text-blue-600 mt-1 font-medium">※ {loc.note}</p>
-                )}
+    <div className="space-y-4">
+      {locations.map((loc) => (
+        <div
+          key={loc.id}
+          className="p-4 rounded-xl bg-white border border-[#DADCE0] hover:shadow-google-sm transition"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs text-[#5F6368] mb-1">
+                <span className="inline-block w-2 h-2 rounded-full bg-[#34A853]" />
+                <span>목적지 안내 · 내비게이션 바로가기</span>
               </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 mt-4">
-              <button
-                type="button"
-                onClick={() => openTmap(loc)}
-                className="py-2.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition text-center"
-              >
-                T맵 길안내
-              </button>
-              <button
-                type="button"
-                onClick={() => openKakaoNavi(loc)}
-                className="py-2.5 px-3 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs sm:text-sm font-semibold transition text-center"
-              >
-                카카오내비
-              </button>
-              <button
-                type="button"
-                onClick={() => openNaverMap(loc)}
-                className="py-2.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition text-center"
-              >
-                네이버지도
-              </button>
+              <h3 className="text-lg font-medium text-[#1A0DAB]">{loc.title}</h3>
+              <p className="text-sm text-[#4D5156] flex items-center gap-1.5 mt-1">
+                <MapPin className="w-4 h-4 text-[#EA4335] shrink-0" />
+                <span>{loc.address}</span>
+              </p>
+              {loc.note && (
+                <p className="text-xs text-[#5F6368] mt-1.5 bg-[#F8F9FA] px-2.5 py-1 rounded-md inline-block">
+                  {loc.note}
+                </p>
+              )}
             </div>
           </div>
-        ))}
-      </div>
-    </section>
+
+          <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-[#F1F3F4]">
+            <button
+              type="button"
+              onClick={() => openTmap(loc)}
+              className="flex-1 min-w-[96px] py-2 px-3 rounded-full border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] hover:border-[#4285F4] text-[#202124] text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition"
+            >
+              <span className="w-2 h-2 rounded-full bg-[#4285F4]" />
+              <span>T맵</span>
+              <ExternalLink className="w-3 h-3 text-[#70757A]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => openKakaoNavi(loc)}
+              className="flex-1 min-w-[96px] py-2 px-3 rounded-full border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] hover:border-[#FBBC05] text-[#202124] text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition"
+            >
+              <span className="w-2 h-2 rounded-full bg-[#FBBC05]" />
+              <span>카카오내비</span>
+              <ExternalLink className="w-3 h-3 text-[#70757A]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => openNaverMap(loc)}
+              className="flex-1 min-w-[96px] py-2 px-3 rounded-full border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] hover:border-[#34A853] text-[#202124] text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition"
+            >
+              <span className="w-2 h-2 rounded-full bg-[#34A853]" />
+              <span>네이버지도</span>
+              <ExternalLink className="w-3 h-3 text-[#70757A]" />
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

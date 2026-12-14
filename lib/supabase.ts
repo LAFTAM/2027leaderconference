@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Vercel 연동 시 접두사가 붙은 환경변수까지 자동으로 탐색
 const supabaseUrl =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
   process.env.NEXT_PUBLIC_SEMINAR_SUPABASE_URL ||
