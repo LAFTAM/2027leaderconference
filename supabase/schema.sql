@@ -1,14 +1,14 @@
 CREATE TABLE IF NOT EXISTS public.seminar_settings (
   id INT PRIMARY KEY DEFAULT 1,
   badge_text TEXT NOT NULL DEFAULT '2026. 02. 24(수) — 02. 27(토)',
-  main_title TEXT NOT NULL DEFAULT '2026 정기 세미나 포털',
+  main_title TEXT NOT NULL DEFAULT '2027 리더 컨퍼런스',
   sub_title TEXT NOT NULL DEFAULT '일정 확인 · 식사 신청 · 길안내 내비게이션 연결',
   admin_pin TEXT NOT NULL DEFAULT '1234',
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 INSERT INTO public.seminar_settings (id, badge_text, main_title, sub_title, admin_pin)
-VALUES (1, '2026. 02. 24(수) — 02. 27(토)', '2026 정기 세미나 포털', '일정 확인 · 식사 신청 · 길안내 내비게이션 연결', '1234')
+VALUES (1, '2026. 02. 24(수) — 02. 27(토)', '2027 리더 컨퍼런스', '일정 확인 · 식사 신청 · 길안내 내비게이션 연결', '1234')
 ON CONFLICT (id) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS public.participants (

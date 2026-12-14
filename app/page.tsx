@@ -28,7 +28,7 @@ export default function HomePage() {
   const [settings, setSettings] = useState<SeminarSettings>({
     id: 1,
     badge_text: '2026. 02. 24(수) — 02. 27(토)',
-    main_title: '2026 정기 세미나 포털',
+    main_title: '2027 리더 컨퍼런스',
     sub_title: '일정 확인 · 식사 신청 · 길안내 내비게이션 연결',
     admin_pin: '1234',
   });
@@ -106,7 +106,7 @@ export default function HomePage() {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between text-xs">
           <div className="flex items-center gap-3">
             <span className="font-semibold tracking-widecaps text-[#111111] uppercase">
-              SEMINAR GUIDE
+              2027 NEWSOUND
             </span>
             <span className="text-[#DCDAD4] hidden sm:inline">|</span>
             <button

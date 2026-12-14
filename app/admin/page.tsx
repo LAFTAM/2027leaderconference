@@ -48,7 +48,7 @@ export default function AdminPage() {
   const [settings, setSettings] = useState<SeminarSettings>({
     id: 1,
     badge_text: '2026. 02. 24(수) — 02. 27(토)',
-    main_title: '2026 정기 세미나 포털',
+    main_title: '2027 리더 컨퍼런스',
     sub_title: '일정 확인 · 식사 신청 · 길안내 내비게이션 연결',
     admin_pin: '1234',
   });
@@ -630,7 +630,7 @@ export default function AdminPage() {
                 ADMIN CONSOLE · RESTRICTED
               </span>
               <h1 className="text-base sm:text-lg font-normal tracking-editorial text-[#111111]">
-                세미나 관리자 콘솔
+                2027 리더 컨퍼런스 관리자 콘솔
               </h1>
             </div>
           </div>
