@@ -9,9 +9,13 @@ import {
   Navigation,
   Calendar,
   Menu,
+  RefreshCw,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import {
   supabase,
+  isSupabaseConfigured,
   MealConfig,
   SeminarLocation,
   SeminarSchedule,
@@ -33,10 +37,10 @@ export default function HomePage() {
   const [locations, setLocations] = useState<SeminarLocation[]>([]);
   const [schedules, setSchedules] = useState<SeminarSchedule[]>([]);
 
-  // 상단 빠른 메뉴 드롭다운 상태
-  const [navMenuOpen, setNavMenuOpen] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<'checking' | 'ok' | 'error'>('checking');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
 
-  // 각 섹션별 드롭다운(접기/펼치기) 상태
+  const [navMenuOpen, setNavMenuOpen] = useState(false);
   const [openSections, setOpenSections] = useState({
     meal: true,
     navi: true,
@@ -57,17 +61,40 @@ export default function HomePage() {
   };
 
   const fetchAll = async () => {
-    const [setRes, mRes, lRes, sRes] = await Promise.all([
-      supabase.from('seminar_settings').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('meal_configs').select('*').order('sort_order'),
-      supabase.from('seminar_locations').select('*').order('id'),
-      supabase.from('seminar_schedules').select('*').order('sort_order'),
-    ]);
+    if (!isSupabaseConfigured) {
+      setSyncStatus('error');
+      return;
+    }
 
-    if (setRes.data) setSettings(setRes.data as SeminarSettings);
-    if (mRes.data) setMealConfigs(mRes.data as MealConfig[]);
-    if (lRes.data) setLocations(lRes.data as SeminarLocation[]);
-    if (sRes.data) setSchedules(sRes.data as SeminarSchedule[]);
+    setSyncStatus('checking');
+    try {
+      const [setRes, mRes, lRes, sRes] = await Promise.all([
+        supabase.from('seminar_settings').select('*').eq('id', 1).maybeSingle(),
+        supabase.from('meal_configs').select('*').order('sort_order'),
+        supabase.from('seminar_locations').select('*').order('id'),
+        supabase.from('seminar_schedules').select('*').order('sort_order'),
+      ]);
+
+      if (setRes.error || mRes.error || lRes.error || sRes.error) {
+        setSyncStatus('error');
+        return;
+      }
+
+      if (setRes.data) setSettings(setRes.data as SeminarSettings);
+      if (mRes.data) setMealConfigs(mRes.data as MealConfig[]);
+      if (lRes.data) setLocations(lRes.data as SeminarLocation[]);
+      if (sRes.data) setSchedules(sRes.data as SeminarSchedule[]);
+
+      setSyncStatus('ok');
+      const now = new Date();
+      setLastSyncedAt(
+        `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(
+          now.getSeconds()
+        ).padStart(2, '0')}`
+      );
+    } catch {
+      setSyncStatus('error');
+    }
   };
 
   useEffect(() => {
@@ -88,8 +115,8 @@ export default function HomePage() {
 
   return (
     <main className="max-w-2xl mx-auto px-4 py-6 pb-20 space-y-4">
-      {/* 상단 고정 빠른 이동 드롭다운 바 */}
-      <div className="sticky top-2 z-30 bg-white/95 backdrop-blur border border-slate-200 rounded-2xl shadow-sm px-4 py-2.5 flex items-center justify-between">
+      {/* 상단 고정 빠른 이동 + 동기화 체크 바 */}
+      <div className="sticky top-2 z-30 bg-white/95 backdrop-blur border border-slate-200 rounded-2xl shadow-sm px-4 py-2.5 flex items-center justify-between gap-2">
         <div className="relative">
           <button
             type="button"
@@ -144,16 +171,56 @@ export default function HomePage() {
           )}
         </div>
 
-        <Link
-          href="/admin"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-        >
-          <Settings className="w-3.5 h-3.5" />
-          <span>ADMIN</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={fetchAll}
+            title={lastSyncedAt ? `마지막 동기화: ${lastSyncedAt}` : 'DB 동기화 확인'}
+            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition ${
+              syncStatus === 'ok'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                : syncStatus === 'error'
+                ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
+                : 'bg-slate-50 border-slate-200 text-slate-600'
+            }`}
+          >
+            {syncStatus === 'checking' ? (
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            ) : syncStatus === 'ok' ? (
+              <CheckCircle2 className="w-3.5 h-3.5" />
+            ) : (
+              <AlertCircle className="w-3.5 h-3.5" />
+            )}
+            <span>
+              {syncStatus === 'checking'
+                ? '확인중'
+                : syncStatus === 'ok'
+                ? `동기화됨${lastSyncedAt ? ` (${lastSyncedAt})` : ''}`
+                : '연결오류'}
+            </span>
+          </button>
+
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>ADMIN</span>
+          </Link>
+        </div>
       </div>
 
-      {/* 상단 헤더 (DB에서 제목/기간/부제목 실시간 연동) */}
+      {syncStatus === 'error' && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1">
+          <div className="font-bold text-sm">⚠️ 데이터베이스(Supabase) 연결이 확인되지 않습니다.</div>
+          <p>
+            Vercel 프로젝트 설정의 <strong>Environment Variables</strong>에서{' '}
+            <code>NEXT_PUBLIC_SUPABASE_URL</code>과 <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>가 올바른지 확인 후{' '}
+            <strong>Redeploy</strong>를 실행해주세요.
+          </p>
+        </div>
+      )}
+
       <header className="bg-gradient-to-r from-blue-700 to-indigo-800 text-white rounded-2xl p-6 shadow-md">
         <span className="inline-block px-2.5 py-1 rounded-full bg-white/20 text-xs font-semibold mb-2">
           {settings.badge_text}
@@ -162,7 +229,6 @@ export default function HomePage() {
         <p className="text-blue-100 text-sm mt-1">{settings.sub_title}</p>
       </header>
 
-      {/* 1. 식사 신청 드롭다운 섹션 */}
       <div id="section-meal" className="scroll-mt-16">
         <button
           type="button"
@@ -186,7 +252,6 @@ export default function HomePage() {
         )}
       </div>
 
-      {/* 2. 내비게이션 연동 드롭다운 섹션 */}
       <div id="section-navi" className="scroll-mt-16">
         <button
           type="button"
@@ -210,7 +275,6 @@ export default function HomePage() {
         )}
       </div>
 
-      {/* 3. 세미나 일정표 드롭다운 섹션 */}
       <div id="section-schedule" className="scroll-mt-16">
         <button
           type="button"

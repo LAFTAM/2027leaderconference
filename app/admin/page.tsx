@@ -17,9 +17,13 @@ import {
   Utensils,
   Navigation,
   Calendar,
+  RefreshCw,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import {
   supabase,
+  isSupabaseConfigured,
   MealConfig,
   MealRegistration,
   MealSlotKey,
@@ -33,6 +37,9 @@ export default function AdminPage() {
   const [pinInput, setPinInput] = useState('');
   const [checkingPin, setCheckingPin] = useState(false);
 
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'checking' | 'ok' | 'error'>('idle');
+  const [syncMessage, setSyncMessage] = useState<string>('');
+
   const [settings, setSettings] = useState<SeminarSettings>({
     id: 1,
     badge_text: '2026. 02. 24(수) — 02. 27(토)',
@@ -43,10 +50,9 @@ export default function AdminPage() {
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
 
-  // 관리자 메뉴 드롭다운 상태
   const [openMenus, setOpenMenus] = useState({
     general: true,
-    security: false,
+    security: true,
     meals: true,
     locations: false,
     schedules: false,
@@ -71,17 +77,70 @@ export default function AdminPage() {
     sort_order: 10,
   });
 
+  const checkSync = async (showAlert = false) => {
+    if (!isSupabaseConfigured) {
+      const msg = '환경변수(NEXT_PUBLIC_SUPABASE_URL)가 설정되지 않았습니다.';
+      setSyncStatus('error');
+      setSyncMessage(msg);
+      if (showAlert) alert('동기화 실패: ' + msg);
+      return false;
+    }
+
+    setSyncStatus('checking');
+    try {
+      const [setRes, mRes, rRes, lRes, sRes] = await Promise.all([
+        supabase.from('seminar_settings').select('*').eq('id', 1).maybeSingle(),
+        supabase.from('meal_configs').select('*').order('sort_order'),
+        supabase.from('meal_registrations').select('*').order('name'),
+        supabase.from('seminar_locations').select('*').order('id'),
+        supabase.from('seminar_schedules').select('*').order('day_key').order('sort_order'),
+      ]);
+
+      const firstError = setRes.error || mRes.error || rRes.error || lRes.error || sRes.error;
+      if (firstError) {
+        setSyncStatus('error');
+        setSyncMessage(firstError.message);
+        if (showAlert) alert('DB 동기화 오류: ' + firstError.message);
+        return false;
+      }
+
+      if (setRes.data) setSettings(setRes.data as SeminarSettings);
+      if (mRes.data) setMealConfigs(mRes.data as MealConfig[]);
+      if (rRes.data) setRegistrations(rRes.data as MealRegistration[]);
+      if (lRes.data) setLocations(lRes.data as SeminarLocation[]);
+      if (sRes.data) setSchedules(sRes.data as SeminarSchedule[]);
+
+      const nowStr = new Date().toLocaleTimeString('ko-KR');
+      setSyncStatus('ok');
+      setSyncMessage(`정상 동기화 (${nowStr})`);
+      if (showAlert) alert(`✅ 데이터베이스와 정상 동기화되었습니다! (${nowStr})`);
+      return true;
+    } catch (err: any) {
+      const msg = err?.message || '네트워크 연결 실패 (Load failed)';
+      setSyncStatus('error');
+      setSyncMessage(msg);
+      if (showAlert) alert('동기화 실패: ' + msg + '\n\nVercel 환경변수 설정과 Redeploy 여부를 확인해주세요.');
+      return false;
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setCheckingPin(true);
-    const { data } = await supabase
-      .from('seminar_settings')
-      .select('admin_pin')
-      .eq('id', 1)
-      .maybeSingle();
+    let dbPin: string | null = null;
+    try {
+      const { data } = await supabase
+        .from('seminar_settings')
+        .select('admin_pin')
+        .eq('id', 1)
+        .maybeSingle();
+      dbPin = data?.admin_pin || null;
+    } catch {
+      dbPin = null;
+    }
     setCheckingPin(false);
 
-    const validPin = data?.admin_pin || process.env.NEXT_PUBLIC_ADMIN_PIN || '1234';
+    const validPin = dbPin || process.env.NEXT_PUBLIC_ADMIN_PIN || '1234';
     if (pinInput === validPin) {
       setAuthed(true);
     } else {
@@ -89,29 +148,13 @@ export default function AdminPage() {
     }
   };
 
-  const fetchAdminData = async () => {
-    const [setRes, mRes, rRes, lRes, sRes] = await Promise.all([
-      supabase.from('seminar_settings').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('meal_configs').select('*').order('sort_order'),
-      supabase.from('meal_registrations').select('*').order('name'),
-      supabase.from('seminar_locations').select('*').order('id'),
-      supabase.from('seminar_schedules').select('*').order('day_key').order('sort_order'),
-    ]);
-
-    if (setRes.data) setSettings(setRes.data as SeminarSettings);
-    if (mRes.data) setMealConfigs(mRes.data as MealConfig[]);
-    if (rRes.data) setRegistrations(rRes.data as MealRegistration[]);
-    if (lRes.data) setLocations(lRes.data as SeminarLocation[]);
-    if (sRes.data) setSchedules(sRes.data as SeminarSchedule[]);
-  };
-
   useEffect(() => {
     if (!authed) return;
-    fetchAdminData();
+    checkSync(false);
 
     const channel = supabase
       .channel('seminar-admin-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_registrations' }, fetchAdminData)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_registrations' }, () => checkSync(false))
       .subscribe();
 
     return () => {
@@ -121,16 +164,24 @@ export default function AdminPage() {
 
   const saveTitles = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { error } = await supabase.from('seminar_settings').upsert({
-      id: 1,
-      badge_text: settings.badge_text,
-      main_title: settings.main_title,
-      sub_title: settings.sub_title,
-      admin_pin: settings.admin_pin,
-      updated_at: new Date().toISOString(),
-    });
-    if (error) alert('저장 오류: ' + error.message);
-    else alert('메인 제목 및 안내 문구가 저장되었습니다.');
+    try {
+      const { error } = await supabase.from('seminar_settings').upsert({
+        id: 1,
+        badge_text: settings.badge_text,
+        main_title: settings.main_title,
+        sub_title: settings.sub_title,
+        admin_pin: settings.admin_pin,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) {
+        alert('저장 오류: ' + error.message);
+      } else {
+        await checkSync(false);
+        alert('✅ 메인 제목 및 안내 문구가 저장 및 동기화되었습니다.');
+      }
+    } catch (err: any) {
+      alert('저장 실패: ' + (err?.message || 'Load failed') + '\n상단 [동기화 체크] 버튼을 눌러 DB 연결 상태를 확인해주세요.');
+    }
   };
 
   const saveAdminPin = async (e: React.FormEvent) => {
@@ -144,32 +195,44 @@ export default function AdminPage() {
       return;
     }
 
-    const { error } = await supabase.from('seminar_settings').upsert({
-      id: 1,
-      badge_text: settings.badge_text,
-      main_title: settings.main_title,
-      sub_title: settings.sub_title,
-      admin_pin: newPin.trim(),
-      updated_at: new Date().toISOString(),
-    });
+    try {
+      const { error } = await supabase.from('seminar_settings').upsert({
+        id: 1,
+        badge_text: settings.badge_text,
+        main_title: settings.main_title,
+        sub_title: settings.sub_title,
+        admin_pin: newPin.trim(),
+        updated_at: new Date().toISOString(),
+      });
 
-    if (error) {
-      alert('비밀번호 변경 실패: ' + error.message);
-    } else {
-      setSettings((prev) => ({ ...prev, admin_pin: newPin.trim() }));
-      setNewPin('');
-      setConfirmPin('');
-      alert('관리자 비밀번호가 성공적으로 변경되었습니다. 다음 로그인부터 새 비밀번호가 적용됩니다.');
+      if (error) {
+        alert('비밀번호 변경 실패: ' + error.message);
+      } else {
+        setSettings((prev) => ({ ...prev, admin_pin: newPin.trim() }));
+        setNewPin('');
+        setConfirmPin('');
+        await checkSync(false);
+        alert('✅ 관리자 비밀번호가 성공적으로 변경 및 동기화되었습니다.');
+      }
+    } catch (err: any) {
+      alert('비밀번호 변경 실패: ' + (err?.message || 'Load failed') + '\n상단 [동기화 체크] 버튼을 눌러 DB 연결 상태를 확인해주세요.');
     }
   };
 
   const updateMealConfig = async (cfg: MealConfig) => {
-    const { error } = await supabase
-      .from('meal_configs')
-      .update({ menu: cfg.menu, is_locked: cfg.is_locked })
-      .eq('slot_key', cfg.slot_key);
-    if (error) alert('저장 오류: ' + error.message);
-    else alert(`${cfg.label} 설정이 저장되었습니다.`);
+    try {
+      const { error } = await supabase
+        .from('meal_configs')
+        .update({ menu: cfg.menu, is_locked: cfg.is_locked })
+        .eq('slot_key', cfg.slot_key);
+      if (error) alert('저장 오류: ' + error.message);
+      else {
+        await checkSync(false);
+        alert(`✅ ${cfg.label} 설정이 저장되었습니다.`);
+      }
+    } catch (err: any) {
+      alert('저장 실패: ' + (err?.message || 'Load failed'));
+    }
   };
 
   const getMealCount = (slotKey: MealSlotKey) => {
@@ -225,13 +288,13 @@ export default function AdminPage() {
     if (error) alert(error.message);
     else {
       setNewLoc({ title: '', address: '', lat: '', lng: '', note: '' });
-      fetchAdminData();
+      checkSync(false);
     }
   };
 
   const deleteLocation = async (id: number) => {
     await supabase.from('seminar_locations').delete().eq('id', id);
-    fetchAdminData();
+    checkSync(false);
   };
 
   const addSchedule = async (e: React.FormEvent) => {
@@ -244,13 +307,13 @@ export default function AdminPage() {
     if (error) alert(error.message);
     else {
       setNewSched({ day_key: '24', time_range: '', title: '', location: '', speaker: '', sort_order: 10 });
-      fetchAdminData();
+      checkSync(false);
     }
   };
 
   const deleteSchedule = async (id: number) => {
     await supabase.from('seminar_schedules').delete().eq('id', id);
-    fetchAdminData();
+    checkSync(false);
   };
 
   if (!authed) {
@@ -297,19 +360,55 @@ export default function AdminPage() {
           </Link>
           <div>
             <h1 className="text-lg font-bold text-slate-900">세미나 관리자 대시보드</h1>
-            <p className="text-xs text-slate-500">총 등록 인원: {registrations.length}명 (실시간 동기화중)</p>
+            <p className="text-xs text-slate-500">
+              총 등록 인원: {registrations.length}명 · {syncMessage || '동기화 확인 필요'}
+            </p>
           </div>
         </div>
-        <button
-          onClick={exportCSV}
-          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5"
-        >
-          <Download className="w-4 h-4" />
-          명단 CSV 다운로드
-        </button>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => checkSync(true)}
+            className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 border transition ${
+              syncStatus === 'ok'
+                ? 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100'
+                : syncStatus === 'error'
+                ? 'bg-rose-50 border-rose-300 text-rose-700 hover:bg-rose-100'
+                : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            {syncStatus === 'checking' ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : syncStatus === 'ok' ? (
+              <CheckCircle2 className="w-4 h-4" />
+            ) : (
+              <AlertCircle className="w-4 h-4" />
+            )}
+            <span>동기화 체크</span>
+          </button>
+
+          <button
+            onClick={exportCSV}
+            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5"
+          >
+            <Download className="w-4 h-4" />
+            명단 CSV
+          </button>
+        </div>
       </div>
 
-      {/* 드롭다운 1: 세미나 제목 및 상단 배너 수정 */}
+      {syncStatus === 'error' && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1.5">
+          <div className="font-bold text-sm">⚠️ DB 동기화 오류: {syncMessage}</div>
+          <p>
+            현재 브라우저가 Supabase 데이터베이스와 통신하지 못해 저장이 차단되었습니다. Vercel 대시보드 &gt;{' '}
+            <strong>Settings &gt; Environment Variables</strong>에서 <code>NEXT_PUBLIC_SUPABASE_URL</code>과{' '}
+            <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> 값을 확인한 후 <strong>Redeploy</strong>를 실행해주세요.
+          </p>
+        </div>
+      )}
+
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <button
           type="button"
@@ -346,7 +445,7 @@ export default function AdminPage() {
                 value={settings.main_title}
                 onChange={(e) => setSettings({ ...settings, main_title: e.target.value })}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"
-                placeholder="예: 2027 리더 컨퍼런스"
+                placeholder="예: 2027 제주 리더 컨퍼런스"
               />
             </div>
             <div>
@@ -369,7 +468,6 @@ export default function AdminPage() {
         )}
       </section>
 
-      {/* 드롭다운 2: ADMIN 비밀번호 변경 */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <button
           type="button"
@@ -418,7 +516,6 @@ export default function AdminPage() {
         )}
       </section>
 
-      {/* 드롭다운 3: 식사 메뉴 수정 및 실시간 집계 */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <button
           type="button"
@@ -488,7 +585,6 @@ export default function AdminPage() {
         )}
       </section>
 
-      {/* 드롭다운 4: 내비게이션 목적지 관리 */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <button
           type="button"
@@ -569,7 +665,6 @@ export default function AdminPage() {
         )}
       </section>
 
-      {/* 드롭다운 5: 일정표 관리 */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <button
           type="button"

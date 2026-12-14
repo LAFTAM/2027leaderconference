@@ -20,7 +20,6 @@ export default function ScheduleSection({ schedules }: { schedules: SeminarSched
 
   return (
     <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-      {/* 일자별 탭 */}
       <div className="grid grid-cols-4 gap-1.5 bg-slate-100 p-1 rounded-xl mb-4">
         {DAYS.map((day) => (
           <button
@@ -38,7 +37,6 @@ export default function ScheduleSection({ schedules }: { schedules: SeminarSched
         ))}
       </div>
 
-      {/* 타임테이블 리스트 */}
       <div className="divide-y divide-slate-100">
         {filtered.length === 0 ? (
           <p className="text-center text-sm text-slate-400 py-8">등록된 일정이 없습니다.</p>

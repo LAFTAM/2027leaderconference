@@ -35,27 +35,32 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
     setStatusMsg(null);
     const userKey = getUserKey();
 
-    const { data, error } = await supabase
-      .from('meal_registrations')
-      .select('*')
-      .eq('user_key', userKey)
-      .maybeSingle();
+    try {
+      const { data, error } = await supabase
+        .from('meal_registrations')
+        .select('*')
+        .eq('user_key', userKey)
+        .maybeSingle();
 
-    setLoading(false);
+      setLoading(false);
 
-    if (error) {
-      setStatusMsg({ type: 'err', text: '조회 중 오류가 발생했습니다. 다시 시도해주세요.' });
-      return;
+      if (error) {
+        setStatusMsg({ type: 'err', text: '조회 중 오류가 발생했습니다: ' + error.message });
+        return;
+      }
+
+      if (data && data.meals) {
+        setMeals({ ...DEFAULT_MEALS, ...data.meals });
+        setStatusMsg({ type: 'ok', text: '기존 신청 내역을 불러왔습니다. 수정 후 저장을 눌러주세요.' });
+      } else {
+        setMeals(DEFAULT_MEALS);
+        setStatusMsg({ type: 'ok', text: '신규 신청자입니다. 식사하실 일정을 선택 후 저장해주세요.' });
+      }
+      setIsLoaded(true);
+    } catch (err: any) {
+      setLoading(false);
+      setStatusMsg({ type: 'err', text: '서버 연결에 실패했습니다: ' + (err?.message || 'Load failed') });
     }
-
-    if (data && data.meals) {
-      setMeals({ ...DEFAULT_MEALS, ...data.meals });
-      setStatusMsg({ type: 'ok', text: '기존 신청 내역을 불러왔습니다. 수정 후 저장을 눌러주세요.' });
-    } else {
-      setMeals(DEFAULT_MEALS);
-      setStatusMsg({ type: 'ok', text: '신규 신청자입니다. 식사하실 일정을 선택 후 저장해주세요.' });
-    }
-    setIsLoaded(true);
   };
 
   const toggleMeal = (slotKey: MealSlotKey, isLocked: boolean) => {
@@ -76,16 +81,21 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
       updated_at: new Date().toISOString(),
     };
 
-    const { error } = await supabase
-      .from('meal_registrations')
-      .upsert(payload, { onConflict: 'user_key' });
+    try {
+      const { error } = await supabase
+        .from('meal_registrations')
+        .upsert(payload, { onConflict: 'user_key' });
 
-    setSaving(false);
+      setSaving(false);
 
-    if (error) {
-      setStatusMsg({ type: 'err', text: '저장에 실패했습니다: ' + error.message });
-    } else {
-      setStatusMsg({ type: 'ok', text: '식사 신청 내역이 실시간으로 저장되었습니다!' });
+      if (error) {
+        setStatusMsg({ type: 'err', text: '저장에 실패했습니다: ' + error.message });
+      } else {
+        setStatusMsg({ type: 'ok', text: '식사 신청 내역이 실시간으로 저장되었습니다!' });
+      }
+    } catch (err: any) {
+      setSaving(false);
+      setStatusMsg({ type: 'err', text: '저장 중 네트워크 오류: ' + (err?.message || 'Load failed') });
     }
   };
 
@@ -97,7 +107,6 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
         본인 확인 후 2/24(수) 저녁 ~ 2/27(토) 점심 식사 여부를 체크해주세요.
       </p>
 
-      {/* 본인 확인 폼 */}
       <form onSubmit={handleLookup} className="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4">
         <input
           type="text"
@@ -143,7 +152,6 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
         </div>
       )}
 
-      {/* 식사 선택 리스트 */}
       <div className={`space-y-2.5 ${!isLoaded ? 'opacity-60 pointer-events-none' : ''}`}>
         {sortedConfigs.map((cfg) => {
           const checked = !!meals[cfg.slot_key];

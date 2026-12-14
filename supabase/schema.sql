@@ -12,7 +12,7 @@ INSERT INTO seminar_settings (id, badge_text, main_title, sub_title, admin_pin)
 VALUES (1, '2026. 02. 24(수) — 02. 27(토)', '2026 정기 세미나 포털', '일정 확인 · 식사 신청 · 오시는 길 내비게이션 연결', '1234')
 ON CONFLICT (id) DO NOTHING;
 
--- 1. 식사 신청 테이블 (개별 사용자 단위 UPSERT로 동시성 충돌 방지)
+-- 1. 식사 신청 테이블
 CREATE TABLE IF NOT EXISTS meal_registrations (
   user_key TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -77,7 +77,7 @@ INSERT INTO seminar_schedules (day_key, time_range, title, location, speaker, so
   ('27', '09:30 - 11:30', '종합 정리 및 폐회식', '대강당', '전체', 1),
   ('27', '12:00 - 13:30', '점심식사 후 해산', '식당동', '', 2);
 
--- RLS(Row Level Security) 활성화 및 공개 정책
+-- RLS 활성화 및 공개 정책
 ALTER TABLE seminar_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE meal_registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE meal_configs ENABLE ROW LEVEL SECURITY;
