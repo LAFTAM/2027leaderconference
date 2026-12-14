@@ -1,20 +1,19 @@
--- 0. 사이트 설정 테이블
+-- 기존 DB 구조와 100% 호환 (추가 ALTER 불필요)
 CREATE TABLE IF NOT EXISTS public.seminar_settings (
   id INT PRIMARY KEY DEFAULT 1,
   badge_text TEXT NOT NULL DEFAULT '2026. 02. 24(수) — 02. 27(토)',
   main_title TEXT NOT NULL DEFAULT '2026 정기 세미나 포털',
-  sub_title TEXT NOT NULL DEFAULT '일정 확인 · 식사 신청 · 오시는 길 내비게이션 연결',
+  sub_title TEXT NOT NULL DEFAULT '일정 확인 · 식사 신청 · 길안내 내비게이션 연결',
   admin_pin TEXT NOT NULL DEFAULT '1234',
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 INSERT INTO public.seminar_settings (id, badge_text, main_title, sub_title, admin_pin)
-VALUES (1, '2026. 02. 24(수) — 02. 27(토)', '2026 정기 세미나 포털', '일정 확인 · 식사 신청 · 오시는 길 내비게이션 연결', '1234')
+VALUES (1, '2026. 02. 24(수) — 02. 27(토)', '2026 정기 세미나 포털', '일정 확인 · 식사 신청 · 길안내 내비게이션 연결', '1234')
 ON CONFLICT (id) DO NOTHING;
 
--- 1. 전체 참가자 명단 테이블 (Excel 대량 업로드 & 미신청자 대조용)
 CREATE TABLE IF NOT EXISTS public.participants (
-  user_key TEXT PRIMARY KEY, -- 예: '홍길동_5678'
+  user_key TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   age TEXT DEFAULT '',
   gender TEXT DEFAULT '',
@@ -27,7 +26,6 @@ CREATE TABLE IF NOT EXISTS public.participants (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2. 식사 신청 테이블 (동적 슬롯 키 지원을 위해 JSONB 사용)
 CREATE TABLE IF NOT EXISTS public.meal_registrations (
   user_key TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -36,25 +34,24 @@ CREATE TABLE IF NOT EXISTS public.meal_registrations (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 3. 식사 메뉴 및 마감 설정 테이블 (추가/삭제 가능)
+-- menu 컬럼에 쉼표(,)로 구분된 복수 메뉴 저장 (예: '제육볶음 정식, 황태해장국, 비빔밥')
 CREATE TABLE IF NOT EXISTS public.meal_configs (
   slot_key TEXT PRIMARY KEY,
   label TEXT NOT NULL,
-  menu TEXT NOT NULL DEFAULT '메뉴 준비중',
+  menu TEXT NOT NULL DEFAULT '메뉴 A, 메뉴 B',
   is_locked BOOLEAN NOT NULL DEFAULT FALSE,
   sort_order INT NOT NULL DEFAULT 10
 );
 
 INSERT INTO public.meal_configs (slot_key, label, menu, is_locked, sort_order) VALUES
-  ('24_dinner', '2/24(수) 저녁식사', '한식 정식 (제육볶음 및 된장찌개)', FALSE, 1),
-  ('25_lunch',  '2/25(목) 점심식사', '소불고기 전골 백반', FALSE, 2),
-  ('25_dinner', '2/25(목) 저녁식사', '바비큐 특식 뷔페', FALSE, 3),
-  ('26_lunch',  '2/26(금) 점심식사', '황태해장국 & 고등어구이', FALSE, 4),
-  ('26_dinner', '2/26(금) 저녁식사', '닭갈비 철판볶음', FALSE, 5),
-  ('27_lunch',  '2/27(토) 점심식사', '산채비빔밥 & 수제 떡갈비', FALSE, 6)
+  ('24_dinner', '2/24(수) 저녁식사', '제육볶음 정식, 황태해장국, 고등어구이 정식', FALSE, 1),
+  ('25_lunch',  '2/25(목) 점심식사', '소불고기 전골, 산채비빔밥, 갈비탕', FALSE, 2),
+  ('25_dinner', '2/25(목) 저녁식사', '흑돼지 바비큐, 해물전골, 치킨스테이크', FALSE, 3),
+  ('26_lunch',  '2/26(금) 점심식사', '전복뚝배기, 몸국 정식, 돈가스 정식', FALSE, 4),
+  ('26_dinner', '2/26(금) 저녁식사', '닭갈비 철판볶음, 소갈비찜 정식', FALSE, 5),
+  ('27_lunch',  '2/27(토) 점심식사', '수제 떡갈비 정식, 해물칼국수', FALSE, 6)
 ON CONFLICT (slot_key) DO NOTHING;
 
--- 4. 세미나 장소(내비게이션 연동용) 테이블
 CREATE TABLE IF NOT EXISTS public.seminar_locations (
   id SERIAL PRIMARY KEY,
   title TEXT NOT NULL,
@@ -68,7 +65,6 @@ INSERT INTO public.seminar_locations (id, title, address, lat, lng, note) VALUES
   (1, '세미나 본관 (연수원)', '강원특별자치도 평창군 대관령면 올림픽로 715', 37.6599, 128.6705, '정문 주차장 이용 가능')
 ON CONFLICT (id) DO NOTHING;
 
--- 5. 세미나 일정표 테이블
 CREATE TABLE IF NOT EXISTS public.seminar_schedules (
   id SERIAL PRIMARY KEY,
   day_key TEXT NOT NULL,
@@ -92,7 +88,6 @@ INSERT INTO public.seminar_schedules (day_key, time_range, title, location, spea
   ('27', '09:30 - 11:30', '종합 정리 및 폐회식', '대강당', '전체', 1),
   ('27', '12:00 - 13:30', '점심식사 후 해산', '식당동', '', 2);
 
--- RLS 활성화 및 공개 정책
 ALTER TABLE public.seminar_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.participants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.meal_registrations ENABLE ROW LEVEL SECURITY;

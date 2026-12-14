@@ -84,7 +84,7 @@ export default function NaviButtons({ locations }: { locations: SeminarLocation[
             <div>
               <div className="flex items-center gap-1.5 text-xs text-[#5F6368] mb-1">
                 <span className="inline-block w-2 h-2 rounded-full bg-[#34A853]" />
-                <span>목적지 안내 · 내비게이션 바로가기</span>
+                <span>목적지 길안내 · 내비게이션 바로가기</span>
               </div>
               <h3 className="text-lg font-medium text-[#1A0DAB]">{loc.title}</h3>
               <p className="text-sm text-[#4D5156] flex items-center gap-1.5 mt-1">

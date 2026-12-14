@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: '정기 세미나 포털',
-  description: '세미나 일정, 식사 신청 및 오시는 길 내비게이션 안내',
+  description: '세미나 일정표, 식사 신청 및 길안내 내비게이션 연결',
 };
 
 export default function RootLayout({
