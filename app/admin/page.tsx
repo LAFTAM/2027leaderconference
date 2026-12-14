@@ -271,10 +271,7 @@ export default function AdminPage() {
       });
 
       if (mapped.length === 0) {
-        alert(
-          '유효한 명단 데이터를 찾지 못했습니다.
-필수 컬럼명(이름, 연락처)이 정확히 포함되어 있는지 확인해주세요.'
-        );
+        alert('유효한 명단 데이터를 찾지 못했습니다. 필수 컬럼명(이름, 연락처)이 정확히 포함되어 있는지 확인해주세요.');
       } else {
         setParsedExcelRows(mapped);
       }
