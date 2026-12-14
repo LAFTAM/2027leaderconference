@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { Navigation, MapPin } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { SeminarLocation } from '@/lib/supabase';
 
 declare global {
@@ -65,15 +65,16 @@ export default function NaviButtons({ locations }: { locations: SeminarLocation[
     }, 1500);
   };
 
-  if (!locations.length) return null;
+  if (!locations.length) {
+    return (
+      <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <p className="text-sm text-slate-400 text-center py-4">등록된 목적지 정보가 없습니다.</p>
+      </section>
+    );
+  }
 
   return (
     <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-      <div className="flex items-center gap-2 mb-4">
-        <Navigation className="w-5 h-5 text-blue-600" />
-        <h2 className="text-lg font-bold text-slate-900">오시는 길 · 내비게이션 안내</h2>
-      </div>
-
       <div className="space-y-4">
         {locations.map((loc) => (
           <div key={loc.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200">

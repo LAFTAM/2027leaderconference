@@ -1,6 +1,20 @@
+-- 0. 사이트 설정 테이블 (메인 제목, 기간, 부제목, ADMIN 비밀번호 관리)
+CREATE TABLE IF NOT EXISTS seminar_settings (
+  id INT PRIMARY KEY DEFAULT 1,
+  badge_text TEXT NOT NULL DEFAULT '2026. 02. 24(수) — 02. 27(토)',
+  main_title TEXT NOT NULL DEFAULT '2026 정기 세미나 포털',
+  sub_title TEXT NOT NULL DEFAULT '일정 확인 · 식사 신청 · 오시는 길 내비게이션 연결',
+  admin_pin TEXT NOT NULL DEFAULT '1234',
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+INSERT INTO seminar_settings (id, badge_text, main_title, sub_title, admin_pin)
+VALUES (1, '2026. 02. 24(수) — 02. 27(토)', '2026 정기 세미나 포털', '일정 확인 · 식사 신청 · 오시는 길 내비게이션 연결', '1234')
+ON CONFLICT (id) DO NOTHING;
+
 -- 1. 식사 신청 테이블 (개별 사용자 단위 UPSERT로 동시성 충돌 방지)
 CREATE TABLE IF NOT EXISTS meal_registrations (
-  user_key TEXT PRIMARY KEY, -- 예: '홍길동_1234'
+  user_key TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   phone_last4 TEXT NOT NULL,
   meals JSONB NOT NULL DEFAULT '{"24_dinner": false, "25_lunch": false, "25_dinner": false, "26_lunch": false, "26_dinner": false, "27_lunch": false}'::jsonb,
@@ -42,7 +56,7 @@ ON CONFLICT (id) DO NOTHING;
 -- 4. 세미나 일정표 테이블
 CREATE TABLE IF NOT EXISTS seminar_schedules (
   id SERIAL PRIMARY KEY,
-  day_key TEXT NOT NULL, -- '24', '25', '26', '27'
+  day_key TEXT NOT NULL,
   time_range TEXT NOT NULL,
   title TEXT NOT NULL,
   location TEXT,
@@ -63,18 +77,34 @@ INSERT INTO seminar_schedules (day_key, time_range, title, location, speaker, so
   ('27', '09:30 - 11:30', '종합 정리 및 폐회식', '대강당', '전체', 1),
   ('27', '12:00 - 13:30', '점심식사 후 해산', '식당동', '', 2);
 
--- RLS(Row Level Security) 활성화 및 공개 읽기/쓰기 정책 (세미나 참가자 접근용)
+-- RLS(Row Level Security) 활성화 및 공개 정책
+ALTER TABLE seminar_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE meal_registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE meal_configs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE seminar_locations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE seminar_schedules ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Public access meal_registrations" ON meal_registrations FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public access meal_configs" ON meal_configs FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public access seminar_locations" ON seminar_locations FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public access seminar_schedules" ON seminar_schedules FOR ALL USING (true) WITH CHECK (true);
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'seminar_settings' AND policyname = 'Public access seminar_settings') THEN
+    CREATE POLICY "Public access seminar_settings" ON seminar_settings FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'meal_registrations' AND policyname = 'Public access meal_registrations') THEN
+    CREATE POLICY "Public access meal_registrations" ON meal_registrations FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'meal_configs' AND policyname = 'Public access meal_configs') THEN
+    CREATE POLICY "Public access meal_configs" ON meal_configs FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'seminar_locations' AND policyname = 'Public access seminar_locations') THEN
+    CREATE POLICY "Public access seminar_locations" ON seminar_locations FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'seminar_schedules' AND policyname = 'Public access seminar_schedules') THEN
+    CREATE POLICY "Public access seminar_schedules" ON seminar_schedules FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+END $$;
 
 -- Realtime 구독 활성화
+ALTER PUBLICATION supabase_realtime ADD TABLE seminar_settings;
 ALTER PUBLICATION supabase_realtime ADD TABLE meal_registrations;
 ALTER PUBLICATION supabase_realtime ADD TABLE meal_configs;
 ALTER PUBLICATION supabase_realtime ADD TABLE seminar_locations;

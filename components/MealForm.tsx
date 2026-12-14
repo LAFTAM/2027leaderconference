@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Utensils, CheckCircle2, Lock, Search, Save } from 'lucide-react';
+import { CheckCircle2, Lock, Search, Save } from 'lucide-react';
 import { supabase, MealConfig, MealSlotKey } from '@/lib/supabase';
 
 const DEFAULT_MEALS: Record<MealSlotKey, boolean> = {
@@ -93,12 +93,8 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
 
   return (
     <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-      <div className="flex items-center gap-2 mb-2">
-        <Utensils className="w-5 h-5 text-blue-600" />
-        <h2 className="text-lg font-bold text-slate-900">식사 신청 및 변경 (2/24 ~ 2/27)</h2>
-      </div>
       <p className="text-xs text-slate-500 mb-4">
-        본인 확인 후 식사 여부를 체크해주세요. (200명 실시간 동기화 지원)
+        본인 확인 후 2/24(수) 저녁 ~ 2/27(토) 점심 식사 여부를 체크해주세요.
       </p>
 
       {/* 본인 확인 폼 */}

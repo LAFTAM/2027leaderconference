@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Calendar, Clock, MapPin, User } from 'lucide-react';
+import { Clock, MapPin, User } from 'lucide-react';
 import { SeminarSchedule } from '@/lib/supabase';
 
 const DAYS = [
@@ -20,11 +20,6 @@ export default function ScheduleSection({ schedules }: { schedules: SeminarSched
 
   return (
     <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-      <div className="flex items-center gap-2 mb-4">
-        <Calendar className="w-5 h-5 text-blue-600" />
-        <h2 className="text-lg font-bold text-slate-900">세미나 일정표</h2>
-      </div>
-
       {/* 일자별 탭 */}
       <div className="grid grid-cols-4 gap-1.5 bg-slate-100 p-1 rounded-xl mb-4">
         {DAYS.map((day) => (

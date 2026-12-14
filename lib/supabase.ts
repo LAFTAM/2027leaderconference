@@ -13,6 +13,15 @@ export type MealSlotKey =
   | '26_dinner'
   | '27_lunch';
 
+export interface SeminarSettings {
+  id: number;
+  badge_text: string;
+  main_title: string;
+  sub_title: string;
+  admin_pin: string;
+  updated_at?: string;
+}
+
 export interface MealConfig {
   slot_key: MealSlotKey;
   label: string;
