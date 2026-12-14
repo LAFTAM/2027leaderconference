@@ -1,4 +1,3 @@
--- 기존 DB 구조와 100% 호환
 CREATE TABLE IF NOT EXISTS public.seminar_settings (
   id INT PRIMARY KEY DEFAULT 1,
   badge_text TEXT NOT NULL DEFAULT '2026. 02. 24(수) — 02. 27(토)',
@@ -15,16 +14,20 @@ ON CONFLICT (id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS public.participants (
   user_key TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  age TEXT DEFAULT '',
-  gender TEXT DEFAULT '',
+  cell_corps TEXT DEFAULT '',
   cell_group TEXT DEFAULT '',
   phone TEXT NOT NULL,
   phone_last4 TEXT NOT NULL,
   airport_arrival TEXT DEFAULT '',
   airport_departure TEXT DEFAULT '',
+  accompanying_children TEXT DEFAULT '',
   note TEXT DEFAULT '',
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- 기존 participants 테이블이 이미 있는 경우 새 컬럼 안전 추가
+ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS cell_corps TEXT DEFAULT '';
+ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS accompanying_children TEXT DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS public.meal_registrations (
   user_key TEXT PRIMARY KEY,

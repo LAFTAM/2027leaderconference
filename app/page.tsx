@@ -22,7 +22,6 @@ import ScheduleSection from '@/components/ScheduleSection';
 import MealForm from '@/components/MealForm';
 import NaviButtons from '@/components/NaviButtons';
 
-// 보기 순서: 일정표 / 식사신청 / 길안내 (미신청자 조회는 ADMIN 전용)
 type TabFilter = 'schedule' | 'meal' | 'navi';
 
 export default function HomePage() {
@@ -103,7 +102,6 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-white text-[#111111] flex flex-col">
-      {/* 더현대 서울 스타일 상단 GNB 바 */}
       <header className="w-full border-b border-[#E5E4DF] bg-white/95 backdrop-blur sticky top-0 z-30">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between text-xs">
           <div className="flex items-center gap-3">
@@ -201,7 +199,6 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* 더현대 서울 스토어 스타일 에디토리얼 헤더 */}
       <section className="w-full bg-[#FAF9F6] border-b border-[#E5E4DF]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-9 sm:py-12">
           <p className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase mb-2.5">
@@ -214,7 +211,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 탭 네비게이션 — 순서: 일정표 / 식사 신청 / 길안내 */}
       <nav className="border-b border-[#E5E4DF] bg-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 flex items-center gap-7 overflow-x-auto text-xs sm:text-sm">
           <button
@@ -258,7 +254,6 @@ export default function HomePage() {
         </div>
       </nav>
 
-      {/* 메인 콘텐츠 영역 */}
       <main className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 pb-20 flex-1">
         {syncStatus === 'error' && (
           <div className="mb-6 p-4 bg-[#FDF4F3] border border-[#F2C7C4] text-[#8A1C1C] text-xs space-y-1">
@@ -312,7 +307,6 @@ export default function HomePage() {
         )}
       </main>
 
-      {/* 하단 에디토리얼 푸터 */}
       <footer className="bg-[#FAF9F6] border-t border-[#E5E4DF] text-xs text-[#767570] py-5 px-4 sm:px-6">
         <div className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span className="tracking-wide">{settings.main_title}</span>

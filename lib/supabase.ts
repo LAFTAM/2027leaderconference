@@ -36,13 +36,13 @@ export interface SeminarSettings {
 export interface Participant {
   user_key: string;
   name: string;
-  age?: string;
-  gender?: string;
+  cell_corps?: string;
   cell_group?: string;
   phone: string;
   phone_last4: string;
   airport_arrival?: string;
   airport_departure?: string;
+  accompanying_children?: string;
   note?: string;
   updated_at?: string;
 }

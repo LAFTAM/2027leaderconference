@@ -20,7 +20,6 @@ export default function ScheduleSection({ schedules }: { schedules: SeminarSched
 
   return (
     <div className="space-y-5">
-      {/* 더현대 서울 에디토리얼 날짜 필터 */}
       <div className="flex flex-wrap gap-2">
         {DAYS.map((day) => {
           const active = selectedDay === day.key;
@@ -41,7 +40,6 @@ export default function ScheduleSection({ schedules }: { schedules: SeminarSched
         })}
       </div>
 
-      {/* 타임테이블 리스트 */}
       <div className="border-t border-[#E5E4DF] divide-y divide-[#EFECE6] bg-white">
         {filtered.length === 0 ? (
           <p className="text-center text-sm text-[#767570] py-12">등록된 일정이 없습니다.</p>

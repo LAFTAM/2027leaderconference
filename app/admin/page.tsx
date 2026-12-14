@@ -110,7 +110,7 @@ export default function AdminPage() {
     try {
       const [setRes, pRes, mRes, rRes, lRes, sRes] = await Promise.all([
         supabase.from('seminar_settings').select('*').eq('id', 1).maybeSingle(),
-        supabase.from('participants').select('*').order('cell_group').order('name'),
+        supabase.from('participants').select('*').order('cell_corps').order('cell_group').order('name'),
         supabase.from('meal_configs').select('*').order('sort_order'),
         supabase.from('meal_registrations').select('*').order('name'),
         supabase.from('seminar_locations').select('*').order('id'),
@@ -190,26 +190,27 @@ export default function AdminPage() {
     };
   }, [authed]);
 
+  // 1) Excel 샘플 다운로드 & 업로드 (나이/성별 제거, 소속 셀군단/소속셀/동반 자녀 추가)
   const downloadSampleExcel = () => {
     const sampleData = [
       {
         이름: '홍길동',
-        나이: 32,
-        '남,녀': '남',
+        '소속 셀군단': '1군단',
         소속셀: '1셀 (강서)',
         연락처: '010-1234-5678',
         공항도착시간: '2/24 11:30 KE1205',
         공항출발시간: '2/27 16:40 KE1214',
+        '동반 자녀': '1명 (아들 7세)',
         비고: '선발대 이동',
       },
       {
         이름: '김영희',
-        나이: 29,
-        '남,녀': '녀',
+        '소속 셀군단': '2군단',
         소속셀: '2셀 (마곡)',
         연락처: '010-2345-6789',
         공항도착시간: '2/24 12:15 OZ8911',
         공항출발시간: '2/27 17:20 OZ8920',
+        '동반 자녀': '없음',
         비고: '',
       },
     ];
@@ -217,10 +218,10 @@ export default function AdminPage() {
     const ws = XLSX.utils.json_to_sheet(sampleData);
     ws['!cols'] = [
       { wch: 12 },
-      { wch: 8 },
-      { wch: 8 },
+      { wch: 14 },
       { wch: 16 },
       { wch: 18 },
+      { wch: 22 },
       { wch: 22 },
       { wch: 22 },
       { wch: 24 },
@@ -254,13 +255,13 @@ export default function AdminPage() {
         mapped.push({
           user_key: `${name}_${phoneLast4}`,
           name,
-          age: String(row['나이'] || '').trim(),
-          gender: String(row['남,녀'] || row['성별'] || '').trim(),
+          cell_corps: String(row['소속 셀군단'] || row['셀군단'] || row['군단'] || '').trim(),
           cell_group: String(row['소속셀'] || row['셀'] || '').trim(),
           phone: rawPhone,
           phone_last4: phoneLast4,
           airport_arrival: String(row['공항도착시간'] || '').trim(),
           airport_departure: String(row['공항출발시간'] || '').trim(),
+          accompanying_children: String(row['동반 자녀'] || row['동반자녀'] || '').trim(),
           note: String(row['비고'] || '').trim(),
           updated_at: new Date().toISOString(),
         });
@@ -432,12 +433,12 @@ export default function AdminPage() {
       기준항목: targetLabel,
       선택메뉴: getChosenMenuForParticipant(p),
       이름: p.name,
-      나이: p.age || '',
-      '남,녀': p.gender || '',
+      '소속 셀군단': p.cell_corps || '',
       소속셀: p.cell_group || '',
       연락처: p.phone,
       공항도착시간: p.airport_arrival || '',
       공항출발시간: p.airport_departure || '',
+      '동반 자녀': p.accompanying_children || '',
       비고: p.note || '',
     }));
 
@@ -461,12 +462,12 @@ export default function AdminPage() {
       const r = regMap.get(key);
       const base: Record<string, any> = {
         이름: p?.name || r?.name || '',
-        나이: p?.age || '',
-        '남,녀': p?.gender || '',
+        '소속 셀군단': p?.cell_corps || '',
         소속셀: p?.cell_group || '',
         연락처: p?.phone || (r?.phone_last4 ? `뒤4자리(${r.phone_last4})` : ''),
         공항도착시간: p?.airport_arrival || '',
         공항출발시간: p?.airport_departure || '',
+        '동반 자녀': p?.accompanying_children || '',
         비고: p?.note || '',
       };
       sortedMeals.forEach((m) => {
@@ -572,7 +573,6 @@ export default function AdminPage() {
     checkSync(false);
   };
 
-  // 더현대 서울 에디토리얼 관리자 로그인 화면
   if (!authed) {
     return (
       <main className="min-h-screen bg-[#FAF9F6] flex items-center justify-center px-4">
@@ -695,7 +695,7 @@ export default function AdminPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAF9F6] p-4 border border-[#E5E4DF]">
                 <div className="text-xs text-[#6E6D68] space-y-1">
                   <div className="font-medium text-[#111111] text-sm">
-                    컬럼 형식: 이름 / 나이 / 남,녀 / 소속셀 / 연락처 / 공항도착시간 / 공항출발시간 / 비고
+                    컬럼 형식: 이름 / 소속 셀군단 / 소속셀 / 연락처 / 공항도착시간 / 공항출발시간 / 동반 자녀 / 비고
                   </div>
                   <p>샘플 양식을 다운로드해 작성한 뒤 업로드하면 미신청자 대조와 자동 연동됩니다.</p>
                 </div>
@@ -753,12 +753,12 @@ export default function AdminPage() {
                       <thead className="bg-[#F5F4F0] text-[#55544F] border-b border-[#E5E4DF]">
                         <tr>
                           <th className="p-2">이름</th>
-                          <th className="p-2">나이</th>
-                          <th className="p-2">남,녀</th>
+                          <th className="p-2">소속 셀군단</th>
                           <th className="p-2">소속셀</th>
                           <th className="p-2">연락처</th>
                           <th className="p-2">공항도착시간</th>
                           <th className="p-2">공항출발시간</th>
+                          <th className="p-2">동반 자녀</th>
                           <th className="p-2">비고</th>
                         </tr>
                       </thead>
@@ -766,12 +766,12 @@ export default function AdminPage() {
                         {parsedExcelRows.slice(0, 20).map((r, i) => (
                           <tr key={i}>
                             <td className="p-2 font-medium">{r.name}</td>
-                            <td className="p-2">{r.age}</td>
-                            <td className="p-2">{r.gender}</td>
+                            <td className="p-2">{r.cell_corps}</td>
                             <td className="p-2">{r.cell_group}</td>
                             <td className="p-2">{r.phone}</td>
                             <td className="p-2">{r.airport_arrival}</td>
                             <td className="p-2">{r.airport_departure}</td>
+                            <td className="p-2">{r.accompanying_children}</td>
                             <td className="p-2">{r.note}</td>
                           </tr>
                         ))}
@@ -798,12 +798,12 @@ export default function AdminPage() {
                       <thead className="bg-[#F5F4F0] text-[#55544F] border-b border-[#E5E4DF] sticky top-0">
                         <tr>
                           <th className="p-2.5">이름</th>
-                          <th className="p-2.5">나이</th>
-                          <th className="p-2.5">남,녀</th>
+                          <th className="p-2.5">소속 셀군단</th>
                           <th className="p-2.5">소속셀</th>
                           <th className="p-2.5">연락처</th>
                           <th className="p-2.5">공항도착</th>
                           <th className="p-2.5">공항출발</th>
+                          <th className="p-2.5">동반 자녀</th>
                           <th className="p-2.5">비고</th>
                         </tr>
                       </thead>
@@ -811,12 +811,12 @@ export default function AdminPage() {
                         {participants.map((p) => (
                           <tr key={p.user_key} className="hover:bg-[#FAF9F6]">
                             <td className="p-2.5 font-medium text-[#111111]">{p.name}</td>
-                            <td className="p-2.5">{p.age}</td>
-                            <td className="p-2.5">{p.gender}</td>
+                            <td className="p-2.5">{p.cell_corps}</td>
                             <td className="p-2.5">{p.cell_group}</td>
                             <td className="p-2.5">{p.phone}</td>
                             <td className="p-2.5">{p.airport_arrival}</td>
                             <td className="p-2.5">{p.airport_departure}</td>
+                            <td className="p-2.5">{p.accompanying_children}</td>
                             <td className="p-2.5 text-[#6E6D68]">{p.note}</td>
                           </tr>
                         ))}
@@ -1070,10 +1070,11 @@ export default function AdminPage() {
                         <tr>
                           <th className="p-2.5">상태</th>
                           <th className="p-2.5">이름</th>
+                          <th className="p-2.5">소속 셀군단</th>
                           <th className="p-2.5">소속셀</th>
                           <th className="p-2.5">연락처</th>
                           <th className="p-2.5">선택 메뉴</th>
-                          <th className="p-2.5">공항도착/출발</th>
+                          <th className="p-2.5">동반 자녀</th>
                           <th className="p-2.5">비고</th>
                         </tr>
                       </thead>
@@ -1081,7 +1082,7 @@ export default function AdminPage() {
                         {(auditFilterTab === 'unregistered' ? unregisteredList : registeredList).length ===
                         0 ? (
                           <tr>
-                            <td colSpan={7} className="p-6 text-center text-[#767570]">
+                            <td colSpan={8} className="p-6 text-center text-[#767570]">
                               해당 조건의 인원이 없습니다.
                             </td>
                           </tr>
@@ -1101,14 +1102,13 @@ export default function AdminPage() {
                                   )}
                                 </td>
                                 <td className="p-2.5 font-medium text-[#111111]">{p.name}</td>
+                                <td className="p-2.5">{p.cell_corps}</td>
                                 <td className="p-2.5">{p.cell_group}</td>
                                 <td className="p-2.5">{p.phone}</td>
                                 <td className="p-2.5 font-medium text-[#111111]">
                                   {getChosenMenuForParticipant(p)}
                                 </td>
-                                <td className="p-2.5 text-[#6E6D68]">
-                                  {[p.airport_arrival, p.airport_departure].filter(Boolean).join(' / ')}
-                                </td>
+                                <td className="p-2.5">{p.accompanying_children}</td>
                                 <td className="p-2.5 text-[#6E6D68]">{p.note}</td>
                               </tr>
                             )

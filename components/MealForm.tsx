@@ -4,11 +4,18 @@ import React, { useState } from 'react';
 import { Lock, ChevronDown, UserCheck } from 'lucide-react';
 import { supabase, MealConfig, parseMenuOptions, getSelectedMealLabel } from '@/lib/supabase';
 
+interface ParticipantMeta {
+  cell_corps?: string;
+  cell_group?: string;
+  accompanying_children?: string;
+  note?: string;
+}
+
 export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] }) {
   const [name, setName] = useState('');
   const [phoneLast4, setPhoneLast4] = useState('');
   const [isLoaded, setIsLoaded] = useState(false);
-  const [participantInfo, setParticipantInfo] = useState<{ cell_group?: string; note?: string } | null>(null);
+  const [participantInfo, setParticipantInfo] = useState<ParticipantMeta | null>(null);
 
   const [meals, setMeals] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -32,7 +39,11 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
     try {
       const [regRes, partRes] = await Promise.all([
         supabase.from('meal_registrations').select('*').eq('user_key', userKey).maybeSingle(),
-        supabase.from('participants').select('cell_group, note').eq('user_key', userKey).maybeSingle(),
+        supabase
+          .from('participants')
+          .select('cell_corps, cell_group, accompanying_children, note')
+          .eq('user_key', userKey)
+          .maybeSingle(),
       ]);
 
       setLoading(false);
@@ -55,15 +66,19 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
 
       setMeals(normalizedMeals);
 
+      const affiliationText = [partRes.data?.cell_corps, partRes.data?.cell_group]
+        .filter(Boolean)
+        .join(' · ');
+
       if (regRes.data && regRes.data.meals) {
         setStatusMsg({
           type: 'ok',
-          text: `${name.trim()}님 본인확인 완료 — 기존 신청 내역을 불러왔습니다. 각 끼니별 메뉴를 선택 후 저장하세요.`,
+          text: `${name.trim()}님${affiliationText ? ` (${affiliationText})` : ''} 본인확인 완료 — 기존 신청 내역을 불러왔습니다.`,
         });
       } else {
         setStatusMsg({
           type: 'ok',
-          text: `${name.trim()}님${partRes.data?.cell_group ? ` (${partRes.data.cell_group})` : ''} 본인확인 완료 — 각 끼니별 메뉴를 선택 후 저장하세요.`,
+          text: `${name.trim()}님${affiliationText ? ` (${affiliationText})` : ''} 본인확인 완료 — 각 끼니별 메뉴를 선택 후 저장하세요.`,
         });
       }
       setIsLoaded(true);
@@ -113,7 +128,6 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
 
   return (
     <div className="space-y-5">
-      {/* 에디토리얼 본인확인 바 */}
       <form onSubmit={handleLookup} className="bg-[#FAF9F6] border border-[#E5E4DF] p-4 sm:p-5">
         <div className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase mb-3">
           MEMBER VERIFICATION · 본인확인
@@ -152,20 +166,34 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
         </div>
       </form>
 
-      {participantInfo && (participantInfo.cell_group || participantInfo.note) && (
-        <div className="px-4 py-2.5 bg-[#F5F4F0] border border-[#E5E4DF] text-xs text-[#3D3C38] flex flex-wrap gap-4">
-          {participantInfo.cell_group && (
-            <span>
-              소속셀: <strong className="font-medium">{participantInfo.cell_group}</strong>
-            </span>
-          )}
-          {participantInfo.note && (
-            <span>
-              비고: <strong className="font-medium">{participantInfo.note}</strong>
-            </span>
-          )}
-        </div>
-      )}
+      {participantInfo &&
+        (participantInfo.cell_corps ||
+          participantInfo.cell_group ||
+          participantInfo.accompanying_children ||
+          participantInfo.note) && (
+          <div className="px-4 py-2.5 bg-[#F5F4F0] border border-[#E5E4DF] text-xs text-[#3D3C38] flex flex-wrap gap-4">
+            {participantInfo.cell_corps && (
+              <span>
+                소속 셀군단: <strong className="font-medium">{participantInfo.cell_corps}</strong>
+              </span>
+            )}
+            {participantInfo.cell_group && (
+              <span>
+                소속셀: <strong className="font-medium">{participantInfo.cell_group}</strong>
+              </span>
+            )}
+            {participantInfo.accompanying_children && (
+              <span>
+                동반 자녀: <strong className="font-medium">{participantInfo.accompanying_children}</strong>
+              </span>
+            )}
+            {participantInfo.note && (
+              <span>
+                비고: <strong className="font-medium">{participantInfo.note}</strong>
+              </span>
+            )}
+          </div>
+        )}
 
       {statusMsg && (
         <div
@@ -179,7 +207,6 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
         </div>
       )}
 
-      {/* 각 끼니별 메뉴 드롭다운 리스트 */}
       <div className={`space-y-2.5 ${!isLoaded ? 'opacity-60 pointer-events-none' : ''}`}>
         {sortedConfigs.map((cfg) => {
           const options = parseMenuOptions(cfg.menu);
