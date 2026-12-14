@@ -2,22 +2,14 @@
 
 import React, { useState } from 'react';
 import { Check, Lock, Search } from 'lucide-react';
-import { supabase, MealConfig, MealSlotKey } from '@/lib/supabase';
-
-const DEFAULT_MEALS: Record<MealSlotKey, boolean> = {
-  '24_dinner': false,
-  '25_lunch': false,
-  '25_dinner': false,
-  '26_lunch': false,
-  '26_dinner': false,
-  '27_lunch': false,
-};
+import { supabase, MealConfig } from '@/lib/supabase';
 
 export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] }) {
   const [name, setName] = useState('');
   const [phoneLast4, setPhoneLast4] = useState('');
   const [isLoaded, setIsLoaded] = useState(false);
-  const [meals, setMeals] = useState<Record<MealSlotKey, boolean>>(DEFAULT_MEALS);
+  const [participantInfo, setParticipantInfo] = useState<{ cell_group?: string; note?: string } | null>(null);
+  const [meals, setMeals] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -33,28 +25,43 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
 
     setLoading(true);
     setStatusMsg(null);
+    setParticipantInfo(null);
     const userKey = getUserKey();
 
     try {
-      const { data, error } = await supabase
-        .from('meal_registrations')
-        .select('*')
-        .eq('user_key', userKey)
-        .maybeSingle();
+      const [regRes, partRes] = await Promise.all([
+        supabase.from('meal_registrations').select('*').eq('user_key', userKey).maybeSingle(),
+        supabase.from('participants').select('cell_group, note').eq('user_key', userKey).maybeSingle(),
+      ]);
 
       setLoading(false);
 
-      if (error) {
-        setStatusMsg({ type: 'err', text: '조회 중 오류가 발생했습니다: ' + error.message });
+      if (regRes.error) {
+        setStatusMsg({ type: 'err', text: '조회 중 오류가 발생했습니다: ' + regRes.error.message });
         return;
       }
 
-      if (data && data.meals) {
-        setMeals({ ...DEFAULT_MEALS, ...data.meals });
-        setStatusMsg({ type: 'ok', text: `${name.trim()}님의 신청 내역을 불러왔습니다. 식사 여부를 선택 후 저장하세요.` });
+      if (partRes.data) {
+        setParticipantInfo(partRes.data);
+      }
+
+      const initialMeals: Record<string, boolean> = {};
+      mealConfigs.forEach((c) => {
+        initialMeals[c.slot_key] = false;
+      });
+
+      if (regRes.data && regRes.data.meals) {
+        setMeals({ ...initialMeals, ...regRes.data.meals });
+        setStatusMsg({
+          type: 'ok',
+          text: `${name.trim()}님의 신청 내역을 불러왔습니다. 식사 여부를 선택 후 저장하세요.`,
+        });
       } else {
-        setMeals(DEFAULT_MEALS);
-        setStatusMsg({ type: 'ok', text: `${name.trim()}님(신규) — 식사하실 일정을 선택 후 저장하세요.` });
+        setMeals(initialMeals);
+        setStatusMsg({
+          type: 'ok',
+          text: `${name.trim()}님${partRes.data?.cell_group ? ` (${partRes.data.cell_group})` : ''} — 식사하실 일정을 선택 후 저장하세요.`,
+        });
       }
       setIsLoaded(true);
     } catch (err: any) {
@@ -63,7 +70,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
     }
   };
 
-  const toggleMeal = (slotKey: MealSlotKey, isLocked: boolean) => {
+  const toggleMeal = (slotKey: string, isLocked: boolean) => {
     if (isLocked) return;
     setMeals((prev) => ({ ...prev, [slotKey]: !prev[slotKey] }));
   };
@@ -143,6 +150,13 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
         </div>
       </form>
 
+      {participantInfo && (participantInfo.cell_group || participantInfo.note) && (
+        <div className="mb-3 px-4 py-2 rounded-xl bg-[#F8F9FA] border border-[#DADCE0] text-xs text-[#3C4043] flex flex-wrap gap-3">
+          {participantInfo.cell_group && <span>소속셀: <strong>{participantInfo.cell_group}</strong></span>}
+          {participantInfo.note && <span>비고: <strong>{participantInfo.note}</strong></span>}
+        </div>
+      )}
+
       {statusMsg && (
         <div
           className={`px-4 py-2.5 rounded-xl text-xs font-medium mb-4 border ${
@@ -208,7 +222,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
           </button>
           <button
             type="button"
-            onClick={() => setMeals(DEFAULT_MEALS)}
+            onClick={() => setMeals({})}
             className="px-4 py-2.5 rounded-md bg-[#F8F9FA] hover:bg-[#F1F3F4] border border-[#F8F9FA] hover:border-[#DADCE0] text-[#3C4043] font-medium text-sm transition"
           >
             선택 초기화

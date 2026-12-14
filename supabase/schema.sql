@@ -12,22 +12,37 @@ INSERT INTO public.seminar_settings (id, badge_text, main_title, sub_title, admi
 VALUES (1, '2026. 02. 24(수) — 02. 27(토)', '2026 정기 세미나 포털', '일정 확인 · 식사 신청 · 오시는 길 내비게이션 연결', '1234')
 ON CONFLICT (id) DO NOTHING;
 
--- 1. 식사 신청 테이블
+-- 1. 전체 참가자 명단 테이블 (Excel 대량 업로드 & 미신청자 대조용)
+CREATE TABLE IF NOT EXISTS public.participants (
+  user_key TEXT PRIMARY KEY, -- 예: '홍길동_5678'
+  name TEXT NOT NULL,
+  age TEXT DEFAULT '',
+  gender TEXT DEFAULT '',
+  cell_group TEXT DEFAULT '',
+  phone TEXT NOT NULL,
+  phone_last4 TEXT NOT NULL,
+  airport_arrival TEXT DEFAULT '',
+  airport_departure TEXT DEFAULT '',
+  note TEXT DEFAULT '',
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 2. 식사 신청 테이블 (동적 슬롯 키 지원을 위해 JSONB 사용)
 CREATE TABLE IF NOT EXISTS public.meal_registrations (
   user_key TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   phone_last4 TEXT NOT NULL,
-  meals JSONB NOT NULL DEFAULT '{"24_dinner": false, "25_lunch": false, "25_dinner": false, "26_lunch": false, "26_dinner": false, "27_lunch": false}'::jsonb,
+  meals JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2. 식사 메뉴 및 마감 설정 테이블
+-- 3. 식사 메뉴 및 마감 설정 테이블 (추가/삭제 가능)
 CREATE TABLE IF NOT EXISTS public.meal_configs (
   slot_key TEXT PRIMARY KEY,
   label TEXT NOT NULL,
   menu TEXT NOT NULL DEFAULT '메뉴 준비중',
   is_locked BOOLEAN NOT NULL DEFAULT FALSE,
-  sort_order INT NOT NULL
+  sort_order INT NOT NULL DEFAULT 10
 );
 
 INSERT INTO public.meal_configs (slot_key, label, menu, is_locked, sort_order) VALUES
@@ -39,7 +54,7 @@ INSERT INTO public.meal_configs (slot_key, label, menu, is_locked, sort_order) V
   ('27_lunch',  '2/27(토) 점심식사', '산채비빔밥 & 수제 떡갈비', FALSE, 6)
 ON CONFLICT (slot_key) DO NOTHING;
 
--- 3. 세미나 장소(내비게이션 연동용) 테이블
+-- 4. 세미나 장소(내비게이션 연동용) 테이블
 CREATE TABLE IF NOT EXISTS public.seminar_locations (
   id SERIAL PRIMARY KEY,
   title TEXT NOT NULL,
@@ -53,7 +68,7 @@ INSERT INTO public.seminar_locations (id, title, address, lat, lng, note) VALUES
   (1, '세미나 본관 (연수원)', '강원특별자치도 평창군 대관령면 올림픽로 715', 37.6599, 128.6705, '정문 주차장 이용 가능')
 ON CONFLICT (id) DO NOTHING;
 
--- 4. 세미나 일정표 테이블
+-- 5. 세미나 일정표 테이블
 CREATE TABLE IF NOT EXISTS public.seminar_schedules (
   id SERIAL PRIMARY KEY,
   day_key TEXT NOT NULL,
@@ -79,6 +94,7 @@ INSERT INTO public.seminar_schedules (day_key, time_range, title, location, spea
 
 -- RLS 활성화 및 공개 정책
 ALTER TABLE public.seminar_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.participants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.meal_registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.meal_configs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.seminar_locations ENABLE ROW LEVEL SECURITY;
@@ -88,6 +104,9 @@ DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'seminar_settings' AND policyname = 'Public access seminar_settings') THEN
     CREATE POLICY "Public access seminar_settings" ON public.seminar_settings FOR ALL USING (true) WITH CHECK (true);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'participants' AND policyname = 'Public access participants') THEN
+    CREATE POLICY "Public access participants" ON public.participants FOR ALL USING (true) WITH CHECK (true);
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'meal_registrations' AND policyname = 'Public access meal_registrations') THEN
     CREATE POLICY "Public access meal_registrations" ON public.meal_registrations FOR ALL USING (true) WITH CHECK (true);
@@ -106,6 +125,7 @@ END $$;
 DO $$
 BEGIN
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.seminar_settings; EXCEPTION WHEN duplicate_object THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.participants; EXCEPTION WHEN duplicate_object THEN NULL; END;
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.meal_registrations; EXCEPTION WHEN duplicate_object THEN NULL; END;
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.meal_configs; EXCEPTION WHEN duplicate_object THEN NULL; END;
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.seminar_locations; EXCEPTION WHEN duplicate_object THEN NULL; END;

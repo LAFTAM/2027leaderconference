@@ -116,7 +116,6 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-white flex flex-col">
-      {/* Google.com 스타일 상단 네비게이션 바 */}
       <header className="w-full px-4 sm:px-6 py-3 flex items-center justify-between text-xs sm:text-sm text-[#202124]">
         <div className="flex items-center gap-3">
           <span className="text-[#5F6368] font-medium hidden sm:inline">{settings.badge_text}</span>
@@ -213,7 +212,6 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Google.com 스타일 중앙 Hero 타이틀 영역 */}
       <section className="max-w-2xl w-full mx-auto px-4 pt-6 pb-4 text-center">
         <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5F6368] mb-2">
           <span className="w-1.5 h-1.5 rounded-full bg-[#4285F4]" />
@@ -229,7 +227,6 @@ export default function HomePage() {
         <p className="text-xs sm:text-sm text-[#5F6368] mt-2">{settings.sub_title}</p>
       </section>
 
-      {/* Google 검색 결과 탭 바 */}
       <nav className="border-b border-[#DADCE0] sticky top-0 bg-white/95 backdrop-blur z-20">
         <div className="max-w-2xl mx-auto px-4 flex items-center gap-6 overflow-x-auto no-scrollbar text-xs sm:text-sm">
           <button
@@ -291,7 +288,6 @@ export default function HomePage() {
         </div>
       </nav>
 
-      {/* 메인 콘텐츠 컨테이너 */}
       <main className="max-w-2xl w-full mx-auto px-4 py-6 pb-20 space-y-6 flex-1">
         {syncStatus === 'error' && (
           <div className="p-4 rounded-xl bg-[#FCE8E6] border border-[#FAD2CF] text-[#C5221F] text-xs space-y-1">
@@ -312,7 +308,7 @@ export default function HomePage() {
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#EA4335]" />
                 <h2 className="text-lg font-medium text-[#202124] group-hover:text-[#1A73E8] transition">
-                  식사 신청 및 변경 (2/24 ~ 2/27)
+                  식사 신청 및 변경
                 </h2>
               </div>
               <ChevronDown
@@ -372,7 +368,6 @@ export default function HomePage() {
         )}
       </main>
 
-      {/* Google.com 스타일 하단 푸터 */}
       <footer className="bg-[#F2F2F2] border-t border-[#DADCE0] text-xs text-[#70757A] py-4 px-6">
         <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>{settings.main_title}</span>

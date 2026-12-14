@@ -22,13 +22,7 @@ export const supabase = createClient(
   supabaseAnonKey || 'placeholder-key'
 );
 
-export type MealSlotKey =
-  | '24_dinner'
-  | '25_lunch'
-  | '25_dinner'
-  | '26_lunch'
-  | '26_dinner'
-  | '27_lunch';
+export type MealSlotKey = string;
 
 export interface SeminarSettings {
   id: number;
@@ -39,8 +33,22 @@ export interface SeminarSettings {
   updated_at?: string;
 }
 
+export interface Participant {
+  user_key: string;
+  name: string;
+  age?: string;
+  gender?: string;
+  cell_group?: string;
+  phone: string;
+  phone_last4: string;
+  airport_arrival?: string;
+  airport_departure?: string;
+  note?: string;
+  updated_at?: string;
+}
+
 export interface MealConfig {
-  slot_key: MealSlotKey;
+  slot_key: string;
   label: string;
   menu: string;
   is_locked: boolean;
@@ -51,7 +59,7 @@ export interface MealRegistration {
   user_key: string;
   name: string;
   phone_last4: string;
-  meals: Record<MealSlotKey, boolean>;
+  meals: Record<string, boolean>;
   updated_at?: string;
 }
 
