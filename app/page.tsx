@@ -14,6 +14,7 @@ import {
   supabase,
   isSupabaseConfigured,
   MealConfig,
+  MealRegistration,
   SeminarLocation,
   SeminarSchedule,
   SeminarSettings,
@@ -33,6 +34,7 @@ export default function HomePage() {
     admin_pin: '1234',
   });
   const [mealConfigs, setMealConfigs] = useState<MealConfig[]>([]);
+  const [registrations, setRegistrations] = useState<MealRegistration[]>([]);
   const [locations, setLocations] = useState<SeminarLocation[]>([]);
   const [schedules, setSchedules] = useState<SeminarSchedule[]>([]);
 
@@ -55,20 +57,22 @@ export default function HomePage() {
 
     setSyncStatus('checking');
     try {
-      const [setRes, mRes, lRes, sRes] = await Promise.all([
+      const [setRes, mRes, rRes, lRes, sRes] = await Promise.all([
         supabase.from('seminar_settings').select('*').eq('id', 1).maybeSingle(),
         supabase.from('meal_configs').select('*').order('sort_order'),
+        supabase.from('meal_registrations').select('user_key, name, phone_last4, meals, updated_at'),
         supabase.from('seminar_locations').select('*').order('id'),
         supabase.from('seminar_schedules').select('*').order('sort_order'),
       ]);
 
-      if (setRes.error || mRes.error || lRes.error || sRes.error) {
+      if (setRes.error || mRes.error || rRes.error || lRes.error || sRes.error) {
         setSyncStatus('error');
         return;
       }
 
       if (setRes.data) setSettings(setRes.data as SeminarSettings);
       if (mRes.data) setMealConfigs(mRes.data as MealConfig[]);
+      if (rRes.data) setRegistrations(rRes.data as MealRegistration[]);
       if (lRes.data) setLocations(lRes.data as SeminarLocation[]);
       if (sRes.data) setSchedules(sRes.data as SeminarSchedule[]);
 
@@ -91,6 +95,7 @@ export default function HomePage() {
       .channel('seminar-public-sync')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'seminar_settings' }, fetchAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_configs' }, fetchAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_registrations' }, fetchAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'seminar_locations' }, fetchAll)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'seminar_schedules' }, fetchAll)
       .subscribe();
@@ -285,10 +290,14 @@ export default function HomePage() {
                 DINING RESERVATION
               </span>
               <h2 className="text-xl font-normal tracking-editorial text-[#111111] mt-1">
-                식사 신청 및 메뉴 선택
+                식사 신청 및 실시간 신청 현황
               </h2>
             </div>
-            <MealForm mealConfigs={mealConfigs} />
+            <MealForm
+              mealConfigs={mealConfigs}
+              registrations={registrations}
+              onSaved={fetchAll}
+            />
           </section>
         )}
 

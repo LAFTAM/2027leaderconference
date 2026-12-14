@@ -83,12 +83,11 @@ export interface SeminarSchedule {
 }
 
 export function parseMenuOptions(menuStr: string): string[] {
-  if (!menuStr) return ['기본 식단'];
-  const items = menuStr
+  if (!menuStr) return [];
+  return menuStr
     .split(/[,|]/)
     .map((s) => s.trim())
     .filter(Boolean);
-  return items.length > 0 ? items : ['기본 식단'];
 }
 
 export function getSelectedMealLabel(

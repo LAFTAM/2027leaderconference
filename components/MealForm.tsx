@@ -1,8 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Lock, ChevronDown, UserCheck, CheckCircle2, ClipboardList } from 'lucide-react';
-import { supabase, MealConfig, parseMenuOptions, getSelectedMealLabel } from '@/lib/supabase';
+import { Lock, ChevronDown, UserCheck, CheckCircle2, ClipboardList, BarChart3 } from 'lucide-react';
+import {
+  supabase,
+  MealConfig,
+  MealRegistration,
+  parseMenuOptions,
+  getSelectedMealLabel,
+} from '@/lib/supabase';
 
 interface ParticipantMeta {
   cell_corps?: string;
@@ -11,7 +17,23 @@ interface ParticipantMeta {
   note?: string;
 }
 
-export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] }) {
+const DAY_FILTERS = [
+  { key: 'ALL', label: '전체 요일' },
+  { key: '2/24', label: '2/24 (수)' },
+  { key: '2/25', label: '2/25 (목)' },
+  { key: '2/26', label: '2/26 (금)' },
+  { key: '2/27', label: '2/27 (토)' },
+];
+
+export default function MealForm({
+  mealConfigs,
+  registrations,
+  onSaved,
+}: {
+  mealConfigs: MealConfig[];
+  registrations: MealRegistration[];
+  onSaved?: () => void;
+}) {
   const [name, setName] = useState('');
   const [phoneLast4, setPhoneLast4] = useState('');
   const [isLoaded, setIsLoaded] = useState(false);
@@ -21,6 +43,8 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
   const [savedSnapshot, setSavedSnapshot] = useState<Record<string, string>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [savedAtText, setSavedAtText] = useState('');
+
+  const [statsDayFilter, setStatsDayFilter] = useState<string>('ALL');
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -136,6 +160,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
         setIsSubmitted(true);
         setSavedAtText(new Date().toLocaleTimeString('ko-KR'));
         setStatusMsg({ type: 'ok', text: '신청완료 — 식사 메뉴 신청이 정상 저장되었습니다.' });
+        if (onSaved) onSaved();
       }
     } catch (err: any) {
       setSaving(false);
@@ -147,8 +172,34 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
   const activeSummarySource = isSubmitted ? savedSnapshot : meals;
   const selectedCount = sortedConfigs.filter((cfg) => Boolean(activeSummarySource[cfg.slot_key])).length;
 
+  // 요일/메뉴별 실시간 신청 인원 계산
+  const filteredStatsConfigs = sortedConfigs.filter((cfg) => {
+    if (statsDayFilter === 'ALL') return true;
+    return cfg.label.includes(statsDayFilter);
+  });
+
+  const getSlotStats = (cfg: MealConfig) => {
+    const options = parseMenuOptions(cfg.menu);
+    const counts: Record<string, number> = {};
+    options.forEach((opt) => {
+      counts[opt] = 0;
+    });
+
+    let total = 0;
+    registrations.forEach((r) => {
+      const chosen = getSelectedMealLabel(r.meals?.[cfg.slot_key], options);
+      if (chosen) {
+        total += 1;
+        counts[chosen] = (counts[chosen] || 0) + 1;
+      }
+    });
+
+    return { total, counts };
+  };
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      {/* 1. 본인확인 바 */}
       <form onSubmit={handleLookup} className="bg-[#FAF9F6] border border-[#E5E4DF] p-4 sm:p-5">
         <div className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase mb-3">
           MEMBER VERIFICATION · 본인확인
@@ -235,6 +286,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
         </div>
       )}
 
+      {/* 2. 각 끼니별 드롭다운 메뉴 선택 */}
       <div className={`space-y-2.5 ${!isLoaded ? 'opacity-60 pointer-events-none' : ''}`}>
         {sortedConfigs.map((cfg) => {
           const options = parseMenuOptions(cfg.menu);
@@ -275,7 +327,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
                   )}
                 </div>
                 <p className="text-xs text-[#6E6D68] mt-1">
-                  메뉴 옵션: {options.join(' · ')}
+                  메뉴 옵션: {options.length > 0 ? options.join(' · ') : '등록된 메뉴 없음'}
                 </p>
               </div>
 
@@ -306,8 +358,9 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
         })}
       </div>
 
+      {/* 3. 저장 버튼 및 신청완료 배지 */}
       {isLoaded && (
-        <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
           <div>
             {isSubmitted && (
               <span className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F3F7F4] border border-[#1E462E] text-[#1E462E] text-xs font-medium">
@@ -340,8 +393,9 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
         </div>
       )}
 
+      {/* 4. 신청 직후 본인 신청 내역 정리표 */}
       {isLoaded && isSubmitted && (
-        <div className="mt-6 border border-[#111111] bg-[#FAF9F6] p-5 space-y-4">
+        <div className="border border-[#111111] bg-[#FAF9F6] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E4DF]">
             <div className="flex items-center gap-2">
               <ClipboardList className="w-4 h-4 text-[#111111]" />
@@ -383,6 +437,90 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
           </div>
         </div>
       )}
+
+      {/* 5. 기본 페이지 실시간 식사 신청 상황판 (각 요일/메뉴별 인원 현황) */}
+      <div className="pt-6 border-t border-[#E5E4DF] space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <span className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase flex items-center gap-1.5">
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>LIVE DINING STATUS</span>
+            </span>
+            <h3 className="text-lg font-normal tracking-editorial text-[#111111] mt-1">
+              실시간 식사 신청 현황 (요일 · 메뉴별 인원)
+            </h3>
+          </div>
+          <span className="text-xs text-[#55544F] bg-[#FAF9F6] border border-[#E5E4DF] px-3 py-1">
+            전체 응답 인원: <strong>{registrations.length}명</strong>
+          </span>
+        </div>
+
+        {/* 요일 필터 칩 */}
+        <div className="flex flex-wrap gap-1.5">
+          {DAY_FILTERS.map((df) => (
+            <button
+              key={df.key}
+              type="button"
+              onClick={() => setStatsDayFilter(df.key)}
+              className={`px-3.5 py-1.5 text-xs border transition ${
+                statsDayFilter === df.key
+                  ? 'bg-[#111111] border-[#111111] text-white font-medium'
+                  : 'bg-[#FAF9F6] border-[#E5E4DF] text-[#55544F] hover:border-[#111111]'
+              }`}
+            >
+              {df.label}
+            </button>
+          ))}
+        </div>
+
+        {/* 요일/끼니/메뉴별 실시간 집계 카드 */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {filteredStatsConfigs.map((cfg) => {
+            const { total, counts } = getSlotStats(cfg);
+            const entries = Object.entries(counts);
+
+            return (
+              <div
+                key={cfg.slot_key}
+                className="border border-[#E5E4DF] bg-white p-4 flex flex-col justify-between space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#EFECE6]">
+                  <span className="font-medium text-sm text-[#111111]">{cfg.label}</span>
+                  <span className="px-2.5 py-0.5 bg-[#111111] text-white text-xs tabular-nums">
+                    합계 {total}명
+                  </span>
+                </div>
+
+                <div className="space-y-2">
+                  {entries.length === 0 ? (
+                    <div className="text-xs text-[#8E8D87]">메뉴 미설정</div>
+                  ) : (
+                    entries.map(([menuName, cnt]) => {
+                      const ratio = total > 0 ? Math.round((cnt / total) * 100) : 0;
+                      return (
+                        <div key={menuName} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-[#3D3C38]">{menuName}</span>
+                            <span className="font-medium text-[#111111] tabular-nums">
+                              {cnt}명 ({ratio}%)
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 bg-[#F5F4F0] overflow-hidden">
+                            <div
+                              className="h-full bg-[#111111] transition-all duration-300"
+                              style={{ width: `${ratio}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
