@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Lock, ChevronDown, UserCheck } from 'lucide-react';
+import { Lock, ChevronDown, UserCheck, CheckCircle2, ClipboardList } from 'lucide-react';
 import { supabase, MealConfig, parseMenuOptions, getSelectedMealLabel } from '@/lib/supabase';
 
 interface ParticipantMeta {
@@ -18,6 +18,10 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
   const [participantInfo, setParticipantInfo] = useState<ParticipantMeta | null>(null);
 
   const [meals, setMeals] = useState<Record<string, string>>({});
+  const [savedSnapshot, setSavedSnapshot] = useState<Record<string, string>>({});
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [savedAtText, setSavedAtText] = useState('');
+
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -34,6 +38,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
     setLoading(true);
     setStatusMsg(null);
     setParticipantInfo(null);
+    setIsSubmitted(false);
     const userKey = getUserKey();
 
     try {
@@ -71,11 +76,20 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
         .join(' · ');
 
       if (regRes.data && regRes.data.meals) {
+        setSavedSnapshot(normalizedMeals);
+        setIsSubmitted(true);
+        setSavedAtText(
+          regRes.data.updated_at
+            ? new Date(regRes.data.updated_at).toLocaleTimeString('ko-KR')
+            : '저장됨'
+        );
         setStatusMsg({
           type: 'ok',
           text: `${name.trim()}님${affiliationText ? ` (${affiliationText})` : ''} 본인확인 완료 — 기존 신청 내역을 불러왔습니다.`,
         });
       } else {
+        setSavedSnapshot({});
+        setIsSubmitted(false);
         setStatusMsg({
           type: 'ok',
           text: `${name.trim()}님${affiliationText ? ` (${affiliationText})` : ''} 본인확인 완료 — 각 끼니별 메뉴를 선택 후 저장하세요.`,
@@ -91,6 +105,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
   const handleSelectMenu = (slotKey: string, value: string, isLocked: boolean) => {
     if (isLocked) return;
     setMeals((prev) => ({ ...prev, [slotKey]: value }));
+    setIsSubmitted(false);
   };
 
   const handleSave = async () => {
@@ -98,12 +113,13 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
     setSaving(true);
     setStatusMsg(null);
 
+    const nowIso = new Date().toISOString();
     const payload = {
       user_key: getUserKey(),
       name: name.trim(),
       phone_last4: phoneLast4.trim(),
       meals,
-      updated_at: new Date().toISOString(),
+      updated_at: nowIso,
     };
 
     try {
@@ -116,7 +132,10 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
       if (error) {
         setStatusMsg({ type: 'err', text: '저장에 실패했습니다: ' + error.message });
       } else {
-        setStatusMsg({ type: 'ok', text: '끼니별 메뉴 신청 내역이 저장되었습니다.' });
+        setSavedSnapshot({ ...meals });
+        setIsSubmitted(true);
+        setSavedAtText(new Date().toLocaleTimeString('ko-KR'));
+        setStatusMsg({ type: 'ok', text: '신청완료 — 식사 메뉴 신청이 정상 저장되었습니다.' });
       }
     } catch (err: any) {
       setSaving(false);
@@ -125,6 +144,8 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
   };
 
   const sortedConfigs = [...mealConfigs].sort((a, b) => a.sort_order - b.sort_order);
+  const activeSummarySource = isSubmitted ? savedSnapshot : meals;
+  const selectedCount = sortedConfigs.filter((cfg) => Boolean(activeSummarySource[cfg.slot_key])).length;
 
   return (
     <div className="space-y-5">
@@ -140,6 +161,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
             onChange={(e) => {
               setName(e.target.value);
               setIsLoaded(false);
+              setIsSubmitted(false);
             }}
             className="sm:col-span-5 px-3.5 py-2.5 bg-white border border-[#DCDAD4] focus:border-[#111111] focus:outline-none text-sm text-[#111111] placeholder-[#8E8D87]"
           />
@@ -152,6 +174,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
             onChange={(e) => {
               setPhoneLast4(e.target.value.replace(/\D/g, ''));
               setIsLoaded(false);
+              setIsSubmitted(false);
             }}
             className="sm:col-span-4 px-3.5 py-2.5 bg-white border border-[#DCDAD4] focus:border-[#111111] focus:outline-none text-sm text-[#111111] placeholder-[#8E8D87] tabular-nums"
           />
@@ -197,13 +220,18 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
 
       {statusMsg && (
         <div
-          className={`px-4 py-3 text-xs font-normal border ${
+          className={`px-4 py-3 text-xs font-normal border flex items-center justify-between gap-2 ${
             statusMsg.type === 'ok'
               ? 'bg-[#F3F7F4] text-[#1E462E] border-[#C8DEC9]'
               : 'bg-[#FDF4F3] text-[#8A1C1C] border-[#F2C7C4]'
           }`}
         >
-          {statusMsg.text}
+          <span>{statusMsg.text}</span>
+          {isSubmitted && (
+            <span className="px-2.5 py-0.5 bg-[#1E462E] text-white text-[11px] font-medium shrink-0">
+              신청완료
+            </span>
+          )}
         </div>
       )}
 
@@ -279,22 +307,80 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
       </div>
 
       {isLoaded && (
-        <div className="pt-2 flex flex-wrap items-center justify-end gap-2.5">
-          <button
-            type="button"
-            onClick={() => setMeals({})}
-            className="px-5 py-2.5 border border-[#DCDAD4] bg-white hover:border-[#111111] text-[#3D3C38] text-xs sm:text-sm transition"
-          >
-            선택 초기화
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="px-7 py-2.5 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs sm:text-sm font-normal tracking-wide transition"
-          >
-            {saving ? '저장 중...' : '식사 신청 저장'}
-          </button>
+        <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            {isSubmitted && (
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#F3F7F4] border border-[#1E462E] text-[#1E462E] text-xs font-medium">
+                <CheckCircle2 className="w-4 h-4" />
+                <span>신청완료 {savedAtText ? `(${savedAtText})` : ''}</span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setMeals({});
+                setIsSubmitted(false);
+              }}
+              className="px-5 py-2.5 border border-[#DCDAD4] bg-white hover:border-[#111111] text-[#3D3C38] text-xs sm:text-sm transition"
+            >
+              선택 초기화
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="px-7 py-2.5 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs sm:text-sm font-normal tracking-wide transition"
+            >
+              {saving ? '저장 중...' : isSubmitted ? '신청완료 (수정 저장)' : '식사 신청 저장'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isLoaded && isSubmitted && (
+        <div className="mt-6 border border-[#111111] bg-[#FAF9F6] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E4DF]">
+            <div className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4 text-[#111111]" />
+              <h3 className="text-sm sm:text-base font-medium text-[#111111]">
+                {name.trim()}님 식사 신청 내역 정리표
+              </h3>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="px-2.5 py-0.5 bg-[#1E462E] text-white text-xs font-medium">
+                신청완료
+              </span>
+              <span className="text-xs text-[#55544F]">
+                신청 끼니: <strong>{selectedCount}</strong> / {sortedConfigs.length}끼
+              </span>
+            </div>
+          </div>
+
+          <div className="divide-y divide-[#E5E4DF] bg-white border border-[#E5E4DF]">
+            {sortedConfigs.map((cfg) => {
+              const chosen = activeSummarySource[cfg.slot_key] || '';
+              return (
+                <div
+                  key={cfg.slot_key}
+                  className="px-4 py-3 flex items-center justify-between gap-3 text-xs sm:text-sm"
+                >
+                  <span className="font-medium text-[#111111]">{cfg.label}</span>
+                  {chosen ? (
+                    <span className="font-medium text-[#1E462E] bg-[#F3F7F4] border border-[#C8DEC9] px-3 py-1">
+                      {chosen}
+                    </span>
+                  ) : (
+                    <span className="text-[#8E8D87] bg-[#F5F4F0] px-3 py-1">
+                      미신청
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

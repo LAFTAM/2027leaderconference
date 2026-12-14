@@ -23,6 +23,9 @@ import {
   Users,
   UserX,
   UserCheck,
+  Edit3,
+  Check,
+  X,
 } from 'lucide-react';
 import {
   supabase,
@@ -36,6 +39,23 @@ import {
   parseMenuOptions,
   getSelectedMealLabel,
 } from '@/lib/supabase';
+
+const DATE_TABS = [
+  { key: 'ALL', label: '전체 날짜' },
+  { key: '2/24', label: '2/24 (수)' },
+  { key: '2/25', label: '2/25 (목)' },
+  { key: '2/26', label: '2/26 (금)' },
+  { key: '2/27', label: '2/27 (토)' },
+  { key: 'ETC', label: '기타 일자' },
+];
+
+function matchesDateFilter(label: string, dateFilter: string): boolean {
+  if (dateFilter === 'ALL') return true;
+  if (dateFilter === 'ETC') {
+    return !['2/24', '2/25', '2/26', '2/27'].some((d) => label.includes(d));
+  }
+  return label.includes(dateFilter);
+}
 
 export default function AdminPage() {
   const [authed, setAuthed] = useState(false);
@@ -58,7 +78,8 @@ export default function AdminPage() {
   const [openMenus, setOpenMenus] = useState({
     roster: true,
     meals: true,
-    unregistered: true,
+    registrations: true,
+    unregistered: false,
     general: false,
     security: false,
     locations: false,
@@ -78,11 +99,25 @@ export default function AdminPage() {
   const [parsedExcelRows, setParsedExcelRows] = useState<Participant[]>([]);
   const [uploadingRoster, setUploadingRoster] = useState(false);
 
-  const [newMeal, setNewMeal] = useState({
-    label: '',
-    menu: '',
-    sort_order: 10,
-  });
+  const [mealDateFilter, setMealDateFilter] = useState<string>('ALL');
+  const [newMealDay, setNewMealDay] = useState<string>('2/24(수)');
+  const [newMealSlotName, setNewMealSlotName] = useState<string>('저녁식사');
+  const [newMealMenu, setNewMealMenu] = useState<string>('');
+
+  const [regSearchQuery, setRegSearchQuery] = useState<string>('');
+  const [editingRegKey, setEditingRegKey] = useState<string | null>(null);
+  const [editRegDraft, setEditRegDraft] = useState<{
+    name: string;
+    phone_last4: string;
+    meals: Record<string, string>;
+  }>({ name: '', phone_last4: '', meals: {} });
+
+  const [newRegEntry, setNewRegEntry] = useState<{
+    name: string;
+    phone_last4: string;
+    meals: Record<string, string>;
+  }>({ name: '', phone_last4: '', meals: {} });
+  const [showAddRegForm, setShowAddRegForm] = useState<boolean>(false);
 
   const [selectedAuditSlot, setSelectedAuditSlot] = useState<string>('ANY');
   const [auditFilterTab, setAuditFilterTab] = useState<'unregistered' | 'registered'>('unregistered');
@@ -190,7 +225,6 @@ export default function AdminPage() {
     };
   }, [authed]);
 
-  // 1) Excel 샘플 다운로드 & 업로드 (나이/성별 제거, 소속 셀군단/소속셀/동반 자녀 추가)
   const downloadSampleExcel = () => {
     const sampleData = [
       {
@@ -313,8 +347,9 @@ export default function AdminPage() {
 
   const addMealSlot = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMeal.label.trim() || !newMeal.menu.trim()) {
-      alert('식사 일시/구분과 메뉴 목록(쉼표로 구분)을 모두 입력해주세요.');
+    const combinedLabel = `${newMealDay.trim()} ${newMealSlotName.trim()}`.trim();
+    if (!combinedLabel || !newMealMenu.trim()) {
+      alert('날짜, 끼니명, 메뉴 목록(쉼표로 구분)을 모두 입력해주세요.');
       return;
     }
 
@@ -323,8 +358,8 @@ export default function AdminPage() {
 
     const { error } = await supabase.from('meal_configs').insert({
       slot_key: slotKey,
-      label: newMeal.label.trim(),
-      menu: newMeal.menu.trim(),
+      label: combinedLabel,
+      menu: newMealMenu.trim(),
       is_locked: false,
       sort_order: maxOrder + 1,
     });
@@ -332,8 +367,9 @@ export default function AdminPage() {
     if (error) {
       alert('메뉴 추가 실패: ' + error.message);
     } else {
-      setNewMeal({ label: '', menu: '', sort_order: maxOrder + 2 });
+      setNewMealMenu('');
       await checkSync(false);
+      alert(`"${combinedLabel}" 식사 메뉴가 추가되었습니다.`);
     }
   };
 
@@ -380,6 +416,101 @@ export default function AdminPage() {
     });
 
     return { total, countsByOption };
+  };
+
+  const startEditRegistration = (reg: MealRegistration) => {
+    const draftMeals: Record<string, string> = {};
+    mealConfigs.forEach((cfg) => {
+      const opts = parseMenuOptions(cfg.menu);
+      draftMeals[cfg.slot_key] = getSelectedMealLabel(reg.meals?.[cfg.slot_key], opts);
+    });
+    setEditingRegKey(reg.user_key);
+    setEditRegDraft({
+      name: reg.name,
+      phone_last4: reg.phone_last4,
+      meals: draftMeals,
+    });
+  };
+
+  const cancelEditRegistration = () => {
+    setEditingRegKey(null);
+    setEditRegDraft({ name: '', phone_last4: '', meals: {} });
+  };
+
+  const saveEditedRegistration = async (originalUserKey: string) => {
+    const cleanName = editRegDraft.name.trim();
+    const cleanLast4 = editRegDraft.phone_last4.replace(/\D/g, '').slice(0, 4);
+
+    if (!cleanName || cleanLast4.length !== 4) {
+      alert('성함과 휴대폰 뒤 4자리를 정확히 입력해주세요.');
+      return;
+    }
+
+    const nextUserKey = `${cleanName}_${cleanLast4}`;
+    const payload = {
+      user_key: nextUserKey,
+      name: cleanName,
+      phone_last4: cleanLast4,
+      meals: editRegDraft.meals,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase
+      .from('meal_registrations')
+      .upsert(payload, { onConflict: 'user_key' });
+
+    if (error) {
+      alert('수정 저장 실패: ' + error.message);
+      return;
+    }
+
+    if (originalUserKey !== nextUserKey) {
+      await supabase.from('meal_registrations').delete().eq('user_key', originalUserKey);
+    }
+
+    setEditingRegKey(null);
+    await checkSync(false);
+    alert(`${cleanName}님의 신청 내역이 수정되었습니다.`);
+  };
+
+  const deleteRegistration = async (reg: MealRegistration) => {
+    if (!confirm(`"${reg.name} (${reg.phone_last4})"님의 식사 신청 내역을 삭제하시겠습니까?`)) return;
+    const { error } = await supabase.from('meal_registrations').delete().eq('user_key', reg.user_key);
+    if (error) alert('삭제 실패: ' + error.message);
+    else await checkSync(false);
+  };
+
+  const addManualRegistration = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = newRegEntry.name.trim();
+    const cleanLast4 = newRegEntry.phone_last4.replace(/\D/g, '').slice(0, 4);
+
+    if (!cleanName || cleanLast4.length !== 4) {
+      alert('성함과 휴대폰 뒤 4자리를 정확히 입력해주세요.');
+      return;
+    }
+
+    const userKey = `${cleanName}_${cleanLast4}`;
+    const payload = {
+      user_key: userKey,
+      name: cleanName,
+      phone_last4: cleanLast4,
+      meals: newRegEntry.meals,
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase
+      .from('meal_registrations')
+      .upsert(payload, { onConflict: 'user_key' });
+
+    if (error) {
+      alert('신청자 추가 실패: ' + error.message);
+    } else {
+      setNewRegEntry({ name: '', phone_last4: '', meals: {} });
+      setShowAddRegForm(false);
+      await checkSync(false);
+      alert(`${cleanName}님의 식사 신청이 등록되었습니다.`);
+    }
   };
 
   const regMap = new Map<string, MealRegistration>();
@@ -584,7 +715,7 @@ export default function AdminPage() {
             관리자 인증
           </h1>
           <p className="text-xs sm:text-sm text-[#55544F] mt-2 mb-6">
-            명단 관리, 미신청자 조회 및 운영 설정은 ADMIN 권한으로만 접근할 수 있습니다.
+            명단 관리, 신청자 편집, 미신청자 조회 및 운영 설정은 ADMIN 권한으로만 접근할 수 있습니다.
           </p>
 
           <form onSubmit={handleLogin} className="space-y-4">
@@ -612,6 +743,19 @@ export default function AdminPage() {
       </main>
     );
   }
+
+  const filteredMealConfigs = mealConfigs.filter((c) => matchesDateFilter(c.label, mealDateFilter));
+  const filteredRegistrations = registrations.filter((r) => {
+    if (!regSearchQuery.trim()) return true;
+    const q = regSearchQuery.trim().toLowerCase();
+    const part = participants.find((p) => p.user_key === r.user_key);
+    return (
+      r.name.toLowerCase().includes(q) ||
+      r.phone_last4.includes(q) ||
+      (part?.cell_corps || '').toLowerCase().includes(q) ||
+      (part?.cell_group || '').toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-[#111111]">
@@ -829,7 +973,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 2. 식사 메뉴 관리 및 실시간 식수 집계 */}
+        {/* 2. 날짜별 식사 메뉴 설정 (추가/편집/수정/삭제) */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -838,7 +982,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <Utensils className="w-4 h-4 text-[#55544F]" />
-              <span>2. 식사 메뉴 관리 및 실시간 식수 집계 (끼니별 복수 메뉴 · 추가/삭제)</span>
+              <span>2. 날짜별 식사 메뉴 설정 (날짜별 추가·편집·수정·삭제)</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -849,28 +993,56 @@ export default function AdminPage() {
 
           {openMenus.meals && (
             <div className="px-6 pb-6 pt-4 border-t border-[#EFECE6] space-y-4">
-              <div className="text-xs text-[#55544F] bg-[#FAF9F6] border border-[#E5E4DF] px-4 py-2.5">
-                각 끼니의 메뉴 칸에 <strong>쉼표(,)</strong>로 구분하여 2~3개 메뉴를 입력하면 참가자 화면에{' '}
-                <strong>드롭다운 선택 메뉴</strong>로 표시됩니다. (예: <code>제육볶음 정식, 황태해장국, 비빔밥</code>)
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-[#EFECE6] pb-3">
+                {DATE_TABS.map((dt) => (
+                  <button
+                    key={dt.key}
+                    type="button"
+                    onClick={() => setMealDateFilter(dt.key)}
+                    className={`px-3.5 py-1.5 text-xs border transition ${
+                      mealDateFilter === dt.key
+                        ? 'bg-[#111111] border-[#111111] text-white font-medium'
+                        : 'bg-[#FAF9F6] border-[#E5E4DF] text-[#55544F] hover:border-[#111111]'
+                    }`}
+                  >
+                    {dt.label}
+                  </button>
+                ))}
               </div>
 
               <form
                 onSubmit={addMealSlot}
                 className="p-4 bg-[#FAF9F6] border border-[#E5E4DF] grid grid-cols-1 sm:grid-cols-12 gap-2"
               >
+                <select
+                  value={newMealDay}
+                  onChange={(e) => {
+                    setNewMealDay(e.target.value);
+                    const prefix = e.target.value.slice(0, 4);
+                    if (['2/24', '2/25', '2/26', '2/27'].includes(prefix)) {
+                      setMealDateFilter(prefix);
+                    }
+                  }}
+                  className="sm:col-span-3 px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
+                >
+                  <option value="2/24(수)">2/24(수)</option>
+                  <option value="2/25(목)">2/25(목)</option>
+                  <option value="2/26(금)">2/26(금)</option>
+                  <option value="2/27(토)">2/27(토)</option>
+                </select>
                 <input
                   type="text"
-                  placeholder="식사 일시/구분 (예: 2/25(목) 점심)"
-                  value={newMeal.label}
-                  onChange={(e) => setNewMeal({ ...newMeal, label: e.target.value })}
-                  className="sm:col-span-4 px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
+                  placeholder="끼니명 (예: 점심식사, 간식)"
+                  value={newMealSlotName}
+                  onChange={(e) => setNewMealSlotName(e.target.value)}
+                  className="sm:col-span-3 px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
                 />
                 <input
                   type="text"
                   placeholder="선택 메뉴 2~3개 (쉼표로 구분)"
-                  value={newMeal.menu}
-                  onChange={(e) => setNewMeal({ ...newMeal, menu: e.target.value })}
-                  className="sm:col-span-6 px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
+                  value={newMealMenu}
+                  onChange={(e) => setNewMealMenu(e.target.value)}
+                  className="sm:col-span-4 px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -882,97 +1054,380 @@ export default function AdminPage() {
               </form>
 
               <div className="space-y-3">
-                {mealConfigs.map((cfg, idx) => {
-                  const { total, countsByOption } = getMealBreakdown(cfg);
-                  return (
-                    <div
-                      key={cfg.slot_key}
-                      className="p-4 bg-white border border-[#E5E4DF] space-y-2.5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <input
-                          type="text"
-                          value={cfg.label}
-                          onChange={(e) => {
-                            const updated = [...mealConfigs];
-                            updated[idx] = { ...cfg, label: e.target.value };
-                            setMealConfigs(updated);
-                          }}
-                          className="font-medium text-sm text-[#111111] px-2.5 py-1 border border-transparent hover:border-[#DCDAD4] focus:border-[#111111] focus:outline-none"
-                        />
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="px-3 py-0.5 bg-[#111111] text-white text-xs">
-                            총 {total}명
-                          </span>
-                          {Object.entries(countsByOption).map(([optName, cnt]) => (
-                            <span
-                              key={optName}
-                              className="px-2.5 py-0.5 bg-[#F5F4F0] text-[#3D3C38] text-xs"
-                            >
-                              {optName}: <strong>{cnt}</strong>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        <input
-                          type="text"
-                          value={cfg.menu}
-                          onChange={(e) => {
-                            const updated = [...mealConfigs];
-                            updated[idx] = { ...cfg, menu: e.target.value };
-                            setMealConfigs(updated);
-                          }}
-                          className="flex-1 px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
-                        />
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
+                {filteredMealConfigs.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-[#767570] border border-[#E5E4DF] bg-[#FAF9F6]">
+                    선택한 날짜에 등록된 식사 메뉴가 없습니다. 위 입력창에서 바로 추가할 수 있습니다.
+                  </div>
+                ) : (
+                  filteredMealConfigs.map((cfg) => {
+                    const realIdx = mealConfigs.findIndex((item) => item.slot_key === cfg.slot_key);
+                    const { total, countsByOption } = getMealBreakdown(cfg);
+                    return (
+                      <div
+                        key={cfg.slot_key}
+                        className="p-4 bg-white border border-[#E5E4DF] space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <input
+                            type="text"
+                            value={cfg.label}
+                            onChange={(e) => {
+                              if (realIdx < 0) return;
                               const updated = [...mealConfigs];
-                              updated[idx] = { ...cfg, is_locked: !cfg.is_locked };
+                              updated[realIdx] = { ...cfg, label: e.target.value };
                               setMealConfigs(updated);
                             }}
-                            className={`px-3 py-2 text-xs flex items-center gap-1 border ${
-                              cfg.is_locked
-                                ? 'bg-[#FDF4F3] text-[#8A1C1C] border-[#F2C7C4]'
-                                : 'bg-white text-[#3D3C38] border-[#DCDAD4]'
-                            }`}
-                          >
-                            {cfg.is_locked ? (
-                              <Lock className="w-3.5 h-3.5" />
-                            ) : (
-                              <Unlock className="w-3.5 h-3.5" />
-                            )}
-                            {cfg.is_locked ? '마감됨' : '신청가능'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => updateMealConfig(cfg)}
-                            className="px-3.5 py-2 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs flex items-center gap-1"
-                          >
-                            <Save className="w-3.5 h-3.5" /> 저장
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => deleteMealSlot(cfg)}
-                            title="식사 항목 삭제"
-                            className="p-2 text-[#8A1C1C] hover:bg-[#FDF4F3] border border-transparent hover:border-[#F2C7C4] transition"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                            className="font-medium text-sm text-[#111111] px-2.5 py-1 border border-[#DCDAD4] bg-[#FAF9F6] focus:border-[#111111] focus:bg-white focus:outline-none"
+                          />
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-3 py-0.5 bg-[#111111] text-white text-xs">
+                              총 {total}명
+                            </span>
+                            {Object.entries(countsByOption).map(([optName, cnt]) => (
+                              <span
+                                key={optName}
+                                className="px-2.5 py-0.5 bg-[#F5F4F0] text-[#3D3C38] text-xs"
+                              >
+                                {optName}: <strong>{cnt}</strong>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="text"
+                            value={cfg.menu}
+                            onChange={(e) => {
+                              if (realIdx < 0) return;
+                              const updated = [...mealConfigs];
+                              updated[realIdx] = { ...cfg, menu: e.target.value };
+                              setMealConfigs(updated);
+                            }}
+                            placeholder="메뉴 2~3개 (쉼표로 구분)"
+                            className="flex-1 px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
+                          />
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (realIdx < 0) return;
+                                const updated = [...mealConfigs];
+                                updated[realIdx] = { ...cfg, is_locked: !cfg.is_locked };
+                                setMealConfigs(updated);
+                              }}
+                              className={`px-3 py-2 text-xs flex items-center gap-1 border ${
+                                cfg.is_locked
+                                  ? 'bg-[#FDF4F3] text-[#8A1C1C] border-[#F2C7C4]'
+                                  : 'bg-white text-[#3D3C38] border-[#DCDAD4]'
+                              }`}
+                            >
+                              {cfg.is_locked ? (
+                                <Lock className="w-3.5 h-3.5" />
+                              ) : (
+                                <Unlock className="w-3.5 h-3.5" />
+                              )}
+                              {cfg.is_locked ? '마감됨' : '신청가능'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => updateMealConfig(cfg)}
+                              className="px-3.5 py-2 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs flex items-center gap-1"
+                            >
+                              <Save className="w-3.5 h-3.5" /> 수정저장
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteMealSlot(cfg)}
+                              title="식사 항목 삭제"
+                              className="p-2 text-[#8A1C1C] hover:bg-[#FDF4F3] border border-transparent hover:border-[#F2C7C4] transition"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             </div>
           )}
         </section>
 
-        {/* 3. 식사 미신청자 / 신청자 확인 (ADMIN 전용) */}
+        {/* 3. 신청자 리스트 편집 및 수정 메뉴 (ADMIN 전용) */}
+        <section className="bg-white border border-[#E5E4DF]">
+          <button
+            type="button"
+            onClick={() => toggleMenu('registrations')}
+            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition"
+          >
+            <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
+              <Edit3 className="w-4 h-4 text-[#55544F]" />
+              <span>3. 신청자 리스트 편집 및 수정 (신청 내역 {registrations.length}건)</span>
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-[#767570] transition-transform ${
+                openMenus.registrations ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {openMenus.registrations && (
+            <div className="px-6 pb-6 pt-4 border-t border-[#EFECE6] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <input
+                  type="text"
+                  placeholder="이름, 뒤 4자리, 셀군단/소속셀 검색..."
+                  value={regSearchQuery}
+                  onChange={(e) => setRegSearchQuery(e.target.value)}
+                  className="w-full sm:w-72 px-3.5 py-2 border border-[#DCDAD4] text-xs sm:text-sm bg-white focus:border-[#111111] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowAddRegForm(!showAddRegForm)}
+                  className="px-4 py-2 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>신청자 직접 추가</span>
+                </button>
+              </div>
+
+              {showAddRegForm && (
+                <form
+                  onSubmit={addManualRegistration}
+                  className="p-4 bg-[#FAF9F6] border border-[#111111] space-y-3"
+                >
+                  <div className="text-xs font-medium text-[#111111]">신규 식사 신청 직접 등록</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      placeholder="성함"
+                      value={newRegEntry.name}
+                      onChange={(e) => setNewRegEntry({ ...newRegEntry, name: e.target.value })}
+                      className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
+                    />
+                    <input
+                      type="text"
+                      maxLength={4}
+                      placeholder="휴대폰 뒤 4자리"
+                      value={newRegEntry.phone_last4}
+                      onChange={(e) =>
+                        setNewRegEntry({
+                          ...newRegEntry,
+                          phone_last4: e.target.value.replace(/\D/g, ''),
+                        })
+                      }
+                      className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                    {mealConfigs.map((cfg) => {
+                      const opts = parseMenuOptions(cfg.menu);
+                      return (
+                        <div key={cfg.slot_key} className="bg-white p-2.5 border border-[#E5E4DF]">
+                          <div className="text-[11px] text-[#55544F] mb-1 font-medium">{cfg.label}</div>
+                          <select
+                            value={newRegEntry.meals[cfg.slot_key] || ''}
+                            onChange={(e) =>
+                              setNewRegEntry({
+                                ...newRegEntry,
+                                meals: { ...newRegEntry.meals, [cfg.slot_key]: e.target.value },
+                              })
+                            }
+                            className="w-full px-2 py-1.5 border border-[#DCDAD4] text-xs bg-white"
+                          >
+                            <option value="">미신청</option>
+                            {opts.map((o, idx) => (
+                              <option key={idx} value={o}>
+                                {o}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddRegForm(false)}
+                      className="px-3.5 py-1.5 border border-[#DCDAD4] bg-white text-xs"
+                    >
+                      취소
+                    </button>
+                    <button type="submit" className="px-4 py-1.5 bg-[#111111] text-white text-xs">
+                      등록 저장
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="space-y-2.5 max-h-[520px] overflow-y-auto">
+                {filteredRegistrations.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-[#767570] border border-[#E5E4DF] bg-[#FAF9F6]">
+                    표시할 신청자 내역이 없습니다.
+                  </div>
+                ) : (
+                  filteredRegistrations.map((reg) => {
+                    const isEditing = editingRegKey === reg.user_key;
+                    const part = participants.find((p) => p.user_key === reg.user_key);
+
+                    return (
+                      <div
+                        key={reg.user_key}
+                        className="p-4 border border-[#E5E4DF] bg-white space-y-3"
+                      >
+                        {!isEditing ? (
+                          <>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <span className="font-medium text-sm text-[#111111]">
+                                  {reg.name}
+                                </span>
+                                <span className="text-xs text-[#767570] ml-2 tabular-nums">
+                                  ({reg.phone_last4})
+                                </span>
+                                {(part?.cell_corps || part?.cell_group) && (
+                                  <span className="text-xs text-[#55544F] ml-2 bg-[#F5F4F0] px-2 py-0.5">
+                                    {[part?.cell_corps, part?.cell_group].filter(Boolean).join(' · ')}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => startEditRegistration(reg)}
+                                  className="px-3 py-1.5 border border-[#DCDAD4] bg-[#FAF9F6] hover:border-[#111111] text-[#111111] text-xs flex items-center gap-1"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                  <span>편집</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => deleteRegistration(reg)}
+                                  className="px-3 py-1.5 border border-[#F2C7C4] bg-[#FDF4F3] hover:bg-[#FCE8E6] text-[#8A1C1C] text-xs flex items-center gap-1"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>삭제</span>
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              {mealConfigs.map((cfg) => {
+                                const opts = parseMenuOptions(cfg.menu);
+                                const chosen = getSelectedMealLabel(reg.meals?.[cfg.slot_key], opts);
+                                return (
+                                  <span
+                                    key={cfg.slot_key}
+                                    className={`px-2.5 py-1 text-xs border ${
+                                      chosen
+                                        ? 'bg-[#F3F7F4] border-[#C8DEC9] text-[#1E462E]'
+                                        : 'bg-[#FAF9F6] border-[#EFECE6] text-[#8E8D87]'
+                                    }`}
+                                  >
+                                    {cfg.label}: <strong>{chosen || '미신청'}</strong>
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="space-y-3 bg-[#FAF9F6] p-3 border border-[#111111]">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <input
+                                type="text"
+                                value={editRegDraft.name}
+                                onChange={(e) =>
+                                  setEditRegDraft({ ...editRegDraft, name: e.target.value })
+                                }
+                                placeholder="성함"
+                                className="px-3 py-1.5 border border-[#DCDAD4] text-xs sm:text-sm bg-white"
+                              />
+                              <input
+                                type="text"
+                                maxLength={4}
+                                value={editRegDraft.phone_last4}
+                                onChange={(e) =>
+                                  setEditRegDraft({
+                                    ...editRegDraft,
+                                    phone_last4: e.target.value.replace(/\D/g, ''),
+                                  })
+                                }
+                                placeholder="휴대폰 뒤 4자리"
+                                className="px-3 py-1.5 border border-[#DCDAD4] text-xs sm:text-sm bg-white"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                              {mealConfigs.map((cfg) => {
+                                const opts = parseMenuOptions(cfg.menu);
+                                const curVal = editRegDraft.meals[cfg.slot_key] || '';
+                                const displayOpts =
+                                  curVal && !opts.includes(curVal) ? [curVal, ...opts] : opts;
+                                return (
+                                  <div
+                                    key={cfg.slot_key}
+                                    className="bg-white p-2 border border-[#E5E4DF]"
+                                  >
+                                    <div className="text-[11px] text-[#55544F] mb-1 font-medium">
+                                      {cfg.label}
+                                    </div>
+                                    <select
+                                      value={curVal}
+                                      onChange={(e) =>
+                                        setEditRegDraft({
+                                          ...editRegDraft,
+                                          meals: {
+                                            ...editRegDraft.meals,
+                                            [cfg.slot_key]: e.target.value,
+                                          },
+                                        })
+                                      }
+                                      className="w-full px-2 py-1.5 border border-[#DCDAD4] text-xs bg-white"
+                                    >
+                                      <option value="">미신청</option>
+                                      {displayOpts.map((o, idx) => (
+                                        <option key={idx} value={o}>
+                                          {o}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                );
+                              })}
+                            </div>
+
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={cancelEditRegistration}
+                                className="px-3 py-1.5 border border-[#DCDAD4] bg-white text-xs flex items-center gap-1"
+                              >
+                                <X className="w-3.5 h-3.5" /> 취소
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => saveEditedRegistration(reg.user_key)}
+                                className="px-4 py-1.5 bg-[#111111] text-white text-xs flex items-center gap-1"
+                              >
+                                <Check className="w-3.5 h-3.5" /> 수정 저장
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 4. 식사 미신청자 / 신청자 확인 (ADMIN 전용) */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -981,7 +1436,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <UserX className="w-4 h-4 text-[#55544F]" />
-              <span>3. 식사 미신청자 · 신청자 확인 (ADMIN 전용)</span>
+              <span>4. 식사 미신청자 · 신청자 확인 (ADMIN 전용)</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -1123,7 +1578,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 4. 페이지 제목 및 기간 문구 수정 */}
+        {/* 5. 페이지 제목 및 기간 문구 수정 */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -1132,7 +1587,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <Type className="w-4 h-4 text-[#55544F]" />
-              <span>4. 페이지 제목 및 기간 문구 수정</span>
+              <span>5. 페이지 제목 및 기간 문구 수정</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -1180,7 +1635,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 5. ADMIN 비밀번호 변경 */}
+        {/* 6. ADMIN 비밀번호 변경 */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -1189,7 +1644,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <KeyRound className="w-4 h-4 text-[#55544F]" />
-              <span>5. ADMIN 비밀번호 변경</span>
+              <span>6. ADMIN 비밀번호 변경</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -1227,7 +1682,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 6. 길안내 목적지 등록/관리 */}
+        {/* 7. 길안내 목적지 등록/관리 */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -1236,7 +1691,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <Navigation className="w-4 h-4 text-[#55544F]" />
-              <span>6. 길안내 목적지 등록/관리</span>
+              <span>7. 길안내 목적지 등록/관리</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -1319,7 +1774,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 7. 세미나 일정표 관리 */}
+        {/* 8. 세미나 일정표 관리 */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -1328,7 +1783,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <Calendar className="w-4 h-4 text-[#55544F]" />
-              <span>7. 세미나 일정표 관리</span>
+              <span>8. 세미나 일정표 관리</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${

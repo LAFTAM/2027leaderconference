@@ -25,7 +25,6 @@ CREATE TABLE IF NOT EXISTS public.participants (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 기존 participants 테이블이 이미 있는 경우 새 컬럼 안전 추가
 ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS cell_corps TEXT DEFAULT '';
 ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS accompanying_children TEXT DEFAULT '';
 
