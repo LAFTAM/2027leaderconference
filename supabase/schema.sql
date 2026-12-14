@@ -1,4 +1,4 @@
--- 기존 DB 구조와 100% 호환 (추가 ALTER 불필요)
+-- 기존 DB 구조와 100% 호환
 CREATE TABLE IF NOT EXISTS public.seminar_settings (
   id INT PRIMARY KEY DEFAULT 1,
   badge_text TEXT NOT NULL DEFAULT '2026. 02. 24(수) — 02. 27(토)',
@@ -34,7 +34,6 @@ CREATE TABLE IF NOT EXISTS public.meal_registrations (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- menu 컬럼에 쉼표(,)로 구분된 복수 메뉴 저장 (예: '제육볶음 정식, 황태해장국, 비빔밥')
 CREATE TABLE IF NOT EXISTS public.meal_configs (
   slot_key TEXT PRIMARY KEY,
   label TEXT NOT NULL,

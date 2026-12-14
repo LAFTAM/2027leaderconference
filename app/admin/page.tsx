@@ -190,7 +190,6 @@ export default function AdminPage() {
     };
   }, [authed]);
 
-  // 1) Excel 샘플 다운로드 & 업로드
   const downloadSampleExcel = () => {
     const sampleData = [
       {
@@ -311,7 +310,6 @@ export default function AdminPage() {
     await checkSync(false);
   };
 
-  // 2) 식사 메뉴 추가 / 수정 / 삭제 및 세부 메뉴별 집계
   const addMealSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMeal.label.trim() || !newMeal.menu.trim()) {
@@ -364,7 +362,6 @@ export default function AdminPage() {
     }
   };
 
-  // 끼니별 총 신청 수 및 개별 메뉴별 수량 집계
   const getMealBreakdown = (cfg: MealConfig) => {
     const options = parseMenuOptions(cfg.menu);
     const countsByOption: Record<string, number> = {};
@@ -384,7 +381,6 @@ export default function AdminPage() {
     return { total, countsByOption };
   };
 
-  // 3) 미신청자 / 신청자 대조 계산
   const regMap = new Map<string, MealRegistration>();
   registrations.forEach((r) => regMap.set(r.user_key, r));
 
@@ -576,39 +572,39 @@ export default function AdminPage() {
     checkSync(false);
   };
 
+  // 더현대 서울 에디토리얼 관리자 로그인 화면
   if (!authed) {
     return (
-      <main className="min-h-screen bg-white sm:bg-[#F8F9FA] flex items-center justify-center px-4">
-        <div className="w-full max-w-md bg-white sm:border sm:border-[#DADCE0] rounded-2xl p-8 sm:p-10 text-center">
-          <div className="flex justify-center gap-1.5 mb-4">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#4285F4]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#EA4335]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#FBBC05]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#34A853]" />
-          </div>
-          <h1 className="text-2xl font-normal text-[#202124]">관리자 로그인</h1>
-          <p className="text-sm text-[#5F6368] mt-2 mb-6">
-            세미나 운영 설정을 위해 ADMIN 비밀번호를 입력하세요.
+      <main className="min-h-screen bg-[#FAF9F6] flex items-center justify-center px-4">
+        <div className="w-full max-w-md bg-white border border-[#E5E4DF] p-8 sm:p-10">
+          <p className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase mb-2">
+            ADMIN ACCESS
+          </p>
+          <h1 className="text-2xl font-normal tracking-editorial text-[#111111]">
+            관리자 인증
+          </h1>
+          <p className="text-xs sm:text-sm text-[#55544F] mt-2 mb-6">
+            명단 관리, 미신청자 조회 및 운영 설정은 ADMIN 권한으로만 접근할 수 있습니다.
           </p>
 
-          <form onSubmit={handleLogin} className="space-y-4 text-left">
+          <form onSubmit={handleLogin} className="space-y-4">
             <input
               type="password"
-              placeholder="비밀번호 입력"
+              placeholder="관리자 비밀번호 입력"
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
-              className="w-full px-4 py-3.5 rounded-lg border border-[#DADCE0] focus:border-[#1A73E8] focus:ring-1 focus:ring-[#1A73E8] focus:outline-none text-sm text-[#202124]"
+              className="w-full px-4 py-3 border border-[#DCDAD4] focus:border-[#111111] focus:outline-none text-sm text-[#111111]"
             />
             <div className="flex items-center justify-between pt-2">
-              <Link href="/" className="text-sm font-medium text-[#1A73E8] hover:underline">
+              <Link href="/" className="text-xs text-[#55544F] hover:text-[#111111] underline">
                 포털로 돌아가기
               </Link>
               <button
                 type="submit"
                 disabled={checkingPin}
-                className="px-6 py-2.5 rounded-md bg-[#1A73E8] hover:bg-[#1557B0] text-white font-medium text-sm transition"
+                className="px-6 py-2.5 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs sm:text-sm tracking-wide transition"
               >
-                {checkingPin ? '확인 중...' : '다음'}
+                {checkingPin ? '확인 중...' : '입장하기'}
               </button>
             </div>
           </form>
@@ -618,22 +614,24 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
-      <header className="bg-white border-b border-[#DADCE0] sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen bg-[#FAF9F6] text-[#111111]">
+      <header className="bg-white border-b border-[#E5E4DF] sticky top-0 z-30">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="p-2 rounded-full hover:bg-[#F1F3F4] text-[#5F6368] transition"
+              className="p-2 border border-[#E5E4DF] bg-[#FAF9F6] hover:border-[#111111] text-[#111111] transition"
               title="메인 페이지로"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-4 h-4" />
             </Link>
             <div>
-              <h1 className="text-lg font-medium text-[#202124]">세미나 관리자 콘솔</h1>
-              <p className="text-xs text-[#5F6368]">
-                전체 명단 {participants.length}명 · 식사 응답 {registrations.length}명 · {syncMessage}
-              </p>
+              <span className="text-[10px] font-medium tracking-widecaps text-[#767570] uppercase block">
+                ADMIN CONSOLE · RESTRICTED
+              </span>
+              <h1 className="text-base sm:text-lg font-normal tracking-editorial text-[#111111]">
+                세미나 관리자 콘솔
+              </h1>
             </div>
           </div>
 
@@ -641,15 +639,15 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={() => checkSync(true)}
-              className="px-3.5 py-2 rounded-full border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#3C4043] text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 border border-[#DCDAD4] bg-white hover:border-[#111111] text-[#3D3C38] text-xs flex items-center gap-1.5 transition"
             >
               <span
-                className={`w-2 h-2 rounded-full ${
+                className={`w-1.5 h-1.5 rounded-full ${
                   syncStatus === 'ok'
-                    ? 'bg-[#34A853]'
+                    ? 'bg-[#2E7D32]'
                     : syncStatus === 'error'
-                    ? 'bg-[#EA4335]'
-                    : 'bg-[#FBBC05]'
+                    ? 'bg-[#C62828]'
+                    : 'bg-[#B28704]'
                 }`}
               />
               <span>동기화 체크</span>
@@ -658,45 +656,45 @@ export default function AdminPage() {
 
             <button
               onClick={exportFullSummaryExcel}
-              className="px-4 py-2 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"
+              className="px-4 py-2 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs flex items-center gap-1.5 transition"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5" />
               <span>전체 현황 Excel</span>
             </button>
           </div>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-6 pb-20 space-y-4">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 pb-20 space-y-4">
         {syncStatus === 'error' && (
-          <div className="p-4 rounded-xl bg-[#FCE8E6] border border-[#FAD2CF] text-[#C5221F] text-xs">
+          <div className="p-4 bg-[#FDF4F3] border border-[#F2C7C4] text-[#8A1C1C] text-xs">
             <strong>DB 동기화 오류:</strong> {syncMessage}
           </div>
         )}
 
-        {/* 1. 대량 명단 Excel 업로드 및 샘플 다운로드 */}
-        <section className="bg-white rounded-2xl border border-[#DADCE0] overflow-hidden">
+        {/* 1. 대량 명단 Excel 업로드 */}
+        <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
             onClick={() => toggleMenu('roster')}
-            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#F8F9FA] transition"
+            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition"
           >
-            <span className="flex items-center gap-3 font-medium text-[#202124] text-base">
-              <Users className="w-5 h-5 text-[#1A73E8]" />
-              <span>1. 대량 명단 Excel 업로드 (현재 등록: {participants.length}명)</span>
+            <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
+              <Users className="w-4 h-4 text-[#55544F]" />
+              <span>1. 대량 명단 Excel 업로드 (등록 인원: {participants.length}명)</span>
             </span>
             <ChevronDown
-              className={`w-5 h-5 text-[#5F6368] transition-transform ${
+              className={`w-4 h-4 text-[#767570] transition-transform ${
                 openMenus.roster ? 'rotate-180' : ''
               }`}
             />
           </button>
 
           {openMenus.roster && (
-            <div className="px-6 pb-6 pt-3 border-t border-[#F1F3F4] space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F8F9FA] p-4 rounded-xl border border-[#DADCE0]">
-                <div className="text-xs text-[#5F6368] space-y-1">
-                  <div className="font-medium text-[#202124] text-sm">
+            <div className="px-6 pb-6 pt-4 border-t border-[#EFECE6] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAF9F6] p-4 border border-[#E5E4DF]">
+                <div className="text-xs text-[#6E6D68] space-y-1">
+                  <div className="font-medium text-[#111111] text-sm">
                     컬럼 형식: 이름 / 나이 / 남,녀 / 소속셀 / 연락처 / 공항도착시간 / 공항출발시간 / 비고
                   </div>
                   <p>샘플 양식을 다운로드해 작성한 뒤 업로드하면 미신청자 대조와 자동 연동됩니다.</p>
@@ -706,13 +704,13 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={downloadSampleExcel}
-                    className="px-4 py-2 rounded-full border border-[#DADCE0] bg-white hover:bg-[#F1F3F4] text-[#1A73E8] text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"
+                    className="px-4 py-2 border border-[#DCDAD4] bg-white hover:border-[#111111] text-[#111111] text-xs flex items-center gap-1.5 transition"
                   >
                     <FileSpreadsheet className="w-4 h-4" />
                     <span>샘플 Excel 다운로드</span>
                   </button>
 
-                  <label className="px-4 py-2 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition">
+                  <label className="px-4 py-2 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs flex items-center gap-1.5 cursor-pointer transition">
                     <Upload className="w-4 h-4" />
                     <span>Excel 파일 선택</span>
                     <input
@@ -726,16 +724,16 @@ export default function AdminPage() {
               </div>
 
               {parsedExcelRows.length > 0 && (
-                <div className="p-4 rounded-xl border border-[#1A73E8] bg-[#E8F0FE]/40 space-y-3">
+                <div className="p-4 border border-[#111111] bg-[#FAF9F6] space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-[#1967D2]">
+                    <span className="text-sm font-medium text-[#111111]">
                       업로드 대기 명단: 총 {parsedExcelRows.length}명 확인됨
                     </span>
                     <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => setParsedExcelRows([])}
-                        className="px-3 py-1.5 rounded-md bg-white border border-[#DADCE0] text-xs text-[#5F6368]"
+                        className="px-3 py-1.5 bg-white border border-[#DCDAD4] text-xs text-[#55544F]"
                       >
                         취소
                       </button>
@@ -743,16 +741,16 @@ export default function AdminPage() {
                         type="button"
                         onClick={commitExcelUpload}
                         disabled={uploadingRoster}
-                        className="px-4 py-1.5 rounded-md bg-[#1A73E8] text-white text-xs font-medium"
+                        className="px-4 py-1.5 bg-[#111111] text-white text-xs"
                       >
                         {uploadingRoster ? '저장 중...' : 'DB에 일괄 등록하기'}
                       </button>
                     </div>
                   </div>
 
-                  <div className="max-h-52 overflow-auto border border-[#DADCE0] rounded-lg bg-white">
+                  <div className="max-h-52 overflow-auto border border-[#E5E4DF] bg-white">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-[#F8F9FA] text-[#5F6368] border-b border-[#DADCE0]">
+                      <thead className="bg-[#F5F4F0] text-[#55544F] border-b border-[#E5E4DF]">
                         <tr>
                           <th className="p-2">이름</th>
                           <th className="p-2">나이</th>
@@ -764,7 +762,7 @@ export default function AdminPage() {
                           <th className="p-2">비고</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#F1F3F4]">
+                      <tbody className="divide-y divide-[#EFECE6]">
                         {parsedExcelRows.slice(0, 20).map((r, i) => (
                           <tr key={i}>
                             <td className="p-2 font-medium">{r.name}</td>
@@ -786,20 +784,18 @@ export default function AdminPage() {
               {participants.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#5F6368]">
-                      등록된 전체 명단 ({participants.length}명)
-                    </span>
+                    <span className="text-xs text-[#6E6D68]">등록된 전체 명단 ({participants.length}명)</span>
                     <button
                       type="button"
                       onClick={clearAllParticipants}
-                      className="text-xs text-[#EA4335] hover:underline"
+                      className="text-xs text-[#8A1C1C] hover:underline"
                     >
                       전체 명단 초기화
                     </button>
                   </div>
-                  <div className="max-h-60 overflow-auto border border-[#DADCE0] rounded-xl">
+                  <div className="max-h-60 overflow-auto border border-[#E5E4DF]">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-[#F8F9FA] text-[#5F6368] border-b border-[#DADCE0] sticky top-0">
+                      <thead className="bg-[#F5F4F0] text-[#55544F] border-b border-[#E5E4DF] sticky top-0">
                         <tr>
                           <th className="p-2.5">이름</th>
                           <th className="p-2.5">나이</th>
@@ -811,17 +807,17 @@ export default function AdminPage() {
                           <th className="p-2.5">비고</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#F1F3F4]">
+                      <tbody className="divide-y divide-[#EFECE6]">
                         {participants.map((p) => (
-                          <tr key={p.user_key} className="hover:bg-[#F8F9FA]">
-                            <td className="p-2.5 font-medium text-[#202124]">{p.name}</td>
+                          <tr key={p.user_key} className="hover:bg-[#FAF9F6]">
+                            <td className="p-2.5 font-medium text-[#111111]">{p.name}</td>
                             <td className="p-2.5">{p.age}</td>
                             <td className="p-2.5">{p.gender}</td>
                             <td className="p-2.5">{p.cell_group}</td>
                             <td className="p-2.5">{p.phone}</td>
                             <td className="p-2.5">{p.airport_arrival}</td>
                             <td className="p-2.5">{p.airport_departure}</td>
-                            <td className="p-2.5 text-[#5F6368]">{p.note}</td>
+                            <td className="p-2.5 text-[#6E6D68]">{p.note}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -833,66 +829,65 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 2. 식사 메뉴 관리 및 실시간 식수 집계 (각 끼니별 2~3개 메뉴 쉼표 구분 & 세부 수량 집계) */}
-        <section className="bg-white rounded-2xl border border-[#DADCE0] overflow-hidden">
+        {/* 2. 식사 메뉴 관리 및 실시간 식수 집계 */}
+        <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
             onClick={() => toggleMenu('meals')}
-            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#F8F9FA] transition"
+            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition"
           >
-            <span className="flex items-center gap-3 font-medium text-[#202124] text-base">
-              <Utensils className="w-5 h-5 text-[#EA4335]" />
+            <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
+              <Utensils className="w-4 h-4 text-[#55544F]" />
               <span>2. 식사 메뉴 관리 및 실시간 식수 집계 (끼니별 복수 메뉴 · 추가/삭제)</span>
             </span>
             <ChevronDown
-              className={`w-5 h-5 text-[#5F6368] transition-transform ${
+              className={`w-4 h-4 text-[#767570] transition-transform ${
                 openMenus.meals ? 'rotate-180' : ''
               }`}
             />
           </button>
 
           {openMenus.meals && (
-            <div className="px-6 pb-6 pt-3 border-t border-[#F1F3F4] space-y-4">
-              <div className="text-xs text-[#5F6368] bg-[#E8F0FE]/60 border border-[#D2E3FC] px-4 py-2.5 rounded-xl">
-                💡 <strong>복수 메뉴 입력 안내:</strong> 각 끼니의 메뉴 칸에 <strong>쉼표(,)</strong>로 구분하여 2~3개 메뉴를 입력하면 참가자 화면에 <strong>드롭다운 선택 메뉴</strong>로 자동 표시됩니다. (예: <code>제육볶음 정식, 황태해장국, 비빔밥</code>)
+            <div className="px-6 pb-6 pt-4 border-t border-[#EFECE6] space-y-4">
+              <div className="text-xs text-[#55544F] bg-[#FAF9F6] border border-[#E5E4DF] px-4 py-2.5">
+                각 끼니의 메뉴 칸에 <strong>쉼표(,)</strong>로 구분하여 2~3개 메뉴를 입력하면 참가자 화면에{' '}
+                <strong>드롭다운 선택 메뉴</strong>로 표시됩니다. (예: <code>제육볶음 정식, 황태해장국, 비빔밥</code>)
               </div>
 
-              {/* 새 식사 메뉴 추가 폼 */}
               <form
                 onSubmit={addMealSlot}
-                className="p-4 rounded-xl bg-[#F8F9FA] border border-[#DADCE0] grid grid-cols-1 sm:grid-cols-12 gap-2"
+                className="p-4 bg-[#FAF9F6] border border-[#E5E4DF] grid grid-cols-1 sm:grid-cols-12 gap-2"
               >
                 <input
                   type="text"
                   placeholder="식사 일시/구분 (예: 2/25(목) 점심)"
                   value={newMeal.label}
                   onChange={(e) => setNewMeal({ ...newMeal, label: e.target.value })}
-                  className="sm:col-span-4 px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white focus:border-[#1A73E8] focus:outline-none"
+                  className="sm:col-span-4 px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
                 />
                 <input
                   type="text"
-                  placeholder="선택 메뉴 2~3개 (쉼표로 구분: 메뉴A, 메뉴B, 메뉴C)"
+                  placeholder="선택 메뉴 2~3개 (쉼표로 구분)"
                   value={newMeal.menu}
                   onChange={(e) => setNewMeal({ ...newMeal, menu: e.target.value })}
-                  className="sm:col-span-6 px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white focus:border-[#1A73E8] focus:outline-none"
+                  className="sm:col-span-6 px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="sm:col-span-2 py-2 px-3 rounded-lg bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-1"
+                  className="sm:col-span-2 py-2 px-3 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs sm:text-sm flex items-center justify-center gap-1"
                 >
                   <Plus className="w-4 h-4" />
                   <span>메뉴 추가</span>
                 </button>
               </form>
 
-              {/* 기존 식사 메뉴 리스트 (수정 / 메뉴별 세부 수량 / 마감 / 저장 / 삭제) */}
               <div className="space-y-3">
                 {mealConfigs.map((cfg, idx) => {
                   const { total, countsByOption } = getMealBreakdown(cfg);
                   return (
                     <div
                       key={cfg.slot_key}
-                      className="p-4 rounded-xl bg-white border border-[#DADCE0] space-y-2.5"
+                      className="p-4 bg-white border border-[#E5E4DF] space-y-2.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <input
@@ -903,16 +898,16 @@ export default function AdminPage() {
                             updated[idx] = { ...cfg, label: e.target.value };
                             setMealConfigs(updated);
                           }}
-                          className="font-medium text-sm text-[#202124] px-2.5 py-1 rounded border border-transparent hover:border-[#DADCE0] focus:border-[#1A73E8] focus:outline-none"
+                          className="font-medium text-sm text-[#111111] px-2.5 py-1 border border-transparent hover:border-[#DCDAD4] focus:border-[#111111] focus:outline-none"
                         />
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="px-3 py-0.5 rounded-full bg-[#1A73E8] text-white text-xs font-medium">
+                          <span className="px-3 py-0.5 bg-[#111111] text-white text-xs">
                             총 {total}명
                           </span>
                           {Object.entries(countsByOption).map(([optName, cnt]) => (
                             <span
                               key={optName}
-                              className="px-2.5 py-0.5 rounded-full bg-[#F1F3F4] text-[#3C4043] text-xs"
+                              className="px-2.5 py-0.5 bg-[#F5F4F0] text-[#3D3C38] text-xs"
                             >
                               {optName}: <strong>{cnt}</strong>
                             </span>
@@ -929,8 +924,7 @@ export default function AdminPage() {
                             updated[idx] = { ...cfg, menu: e.target.value };
                             setMealConfigs(updated);
                           }}
-                          className="flex-1 px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white focus:border-[#1A73E8] focus:outline-none"
-                          placeholder="쉼표(,)로 구분하여 메뉴 2~3개 입력"
+                          className="flex-1 px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
                         />
                         <div className="flex items-center gap-1.5">
                           <button
@@ -940,10 +934,10 @@ export default function AdminPage() {
                               updated[idx] = { ...cfg, is_locked: !cfg.is_locked };
                               setMealConfigs(updated);
                             }}
-                            className={`px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-1 border ${
+                            className={`px-3 py-2 text-xs flex items-center gap-1 border ${
                               cfg.is_locked
-                                ? 'bg-[#FCE8E6] text-[#C5221F] border-[#FAD2CF]'
-                                : 'bg-white text-[#3C4043] border-[#DADCE0]'
+                                ? 'bg-[#FDF4F3] text-[#8A1C1C] border-[#F2C7C4]'
+                                : 'bg-white text-[#3D3C38] border-[#DCDAD4]'
                             }`}
                           >
                             {cfg.is_locked ? (
@@ -956,15 +950,15 @@ export default function AdminPage() {
                           <button
                             type="button"
                             onClick={() => updateMealConfig(cfg)}
-                            className="px-3.5 py-2 rounded-lg bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium flex items-center gap-1"
+                            className="px-3.5 py-2 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs flex items-center gap-1"
                           >
                             <Save className="w-3.5 h-3.5" /> 저장
                           </button>
                           <button
                             type="button"
                             onClick={() => deleteMealSlot(cfg)}
-                            title="이 식사 항목 삭제"
-                            className="p-2 rounded-lg text-[#EA4335] hover:bg-[#FCE8E6] border border-transparent hover:border-[#FAD2CF] transition"
+                            title="식사 항목 삭제"
+                            className="p-2 text-[#8A1C1C] hover:bg-[#FDF4F3] border border-transparent hover:border-[#F2C7C4] transition"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -978,29 +972,29 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 3. 식사 미신청자 / 신청자 확인 대시보드 */}
-        <section className="bg-white rounded-2xl border border-[#DADCE0] overflow-hidden">
+        {/* 3. 식사 미신청자 / 신청자 확인 (ADMIN 전용) */}
+        <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
             onClick={() => toggleMenu('unregistered')}
-            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#F8F9FA] transition"
+            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition"
           >
-            <span className="flex items-center gap-3 font-medium text-[#202124] text-base">
-              <UserX className="w-5 h-5 text-[#F9AB00]" />
-              <span>3. 식사 미신청자 · 신청자 확인 (선택 메뉴 포함)</span>
+            <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
+              <UserX className="w-4 h-4 text-[#55544F]" />
+              <span>3. 식사 미신청자 · 신청자 확인 (ADMIN 전용)</span>
             </span>
             <ChevronDown
-              className={`w-5 h-5 text-[#5F6368] transition-transform ${
+              className={`w-4 h-4 text-[#767570] transition-transform ${
                 openMenus.unregistered ? 'rotate-180' : ''
               }`}
             />
           </button>
 
           {openMenus.unregistered && (
-            <div className="px-6 pb-6 pt-3 border-t border-[#F1F3F4] space-y-4">
+            <div className="px-6 pb-6 pt-4 border-t border-[#EFECE6] space-y-4">
               {participants.length === 0 ? (
-                <div className="p-4 rounded-xl bg-[#FEF7E0] border border-[#FDE293] text-[#B06000] text-xs">
-                  먼저 <strong>[1. 대량 명단 Excel 업로드]</strong>에서 전체 참가자 명단을 등록하면 미신청자를 자동으로 추출할 수 있습니다.
+                <div className="p-4 bg-[#FAF9F6] border border-[#E5E4DF] text-[#55544F] text-xs">
+                  먼저 <strong>[1. 대량 명단 Excel 업로드]</strong>에서 전체 참가자 명단을 등록하면 미신청자를 확인할 수 있습니다.
                 </div>
               ) : (
                 <>
@@ -1008,23 +1002,23 @@ export default function AdminPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedAuditSlot('ANY')}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${
+                      className={`px-3.5 py-1.5 text-xs border transition ${
                         selectedAuditSlot === 'ANY'
-                          ? 'bg-[#E8F0FE] border-[#D2E3FC] text-[#1967D2]'
-                          : 'bg-white border-[#DADCE0] text-[#3C4043] hover:bg-[#F8F9FA]'
+                          ? 'bg-[#111111] border-[#111111] text-white'
+                          : 'bg-[#FAF9F6] border-[#E5E4DF] text-[#55544F] hover:border-[#111111]'
                       }`}
                     >
-                      전체 미응답자 (단 1끼도 미신청)
+                      전체 미응답자 (0끼 신청)
                     </button>
                     {mealConfigs.map((cfg) => (
                       <button
                         key={cfg.slot_key}
                         type="button"
                         onClick={() => setSelectedAuditSlot(cfg.slot_key)}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${
+                        className={`px-3.5 py-1.5 text-xs border transition ${
                           selectedAuditSlot === cfg.slot_key
-                            ? 'bg-[#E8F0FE] border-[#D2E3FC] text-[#1967D2]'
-                            : 'bg-white border-[#DADCE0] text-[#3C4043] hover:bg-[#F8F9FA]'
+                            ? 'bg-[#111111] border-[#111111] text-white'
+                            : 'bg-[#FAF9F6] border-[#E5E4DF] text-[#55544F] hover:border-[#111111]'
                         }`}
                       >
                         {cfg.label}
@@ -1037,10 +1031,10 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => setAuditFilterTab('unregistered')}
-                        className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 border ${
+                        className={`px-4 py-2 text-xs sm:text-sm flex items-center gap-1.5 border ${
                           auditFilterTab === 'unregistered'
-                            ? 'bg-[#FCE8E6] border-[#FAD2CF] text-[#C5221F]'
-                            : 'bg-white border-[#DADCE0] text-[#5F6368]'
+                            ? 'bg-[#FDF4F3] border-[#8A1C1C] text-[#8A1C1C] font-medium'
+                            : 'bg-white border-[#DCDAD4] text-[#55544F]'
                         }`}
                       >
                         <UserX className="w-4 h-4" />
@@ -1049,10 +1043,10 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => setAuditFilterTab('registered')}
-                        className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 border ${
+                        className={`px-4 py-2 text-xs sm:text-sm flex items-center gap-1.5 border ${
                           auditFilterTab === 'registered'
-                            ? 'bg-[#E6F4EA] border-[#CEEAD6] text-[#137333]'
-                            : 'bg-white border-[#DADCE0] text-[#5F6368]'
+                            ? 'bg-[#F3F7F4] border-[#1E462E] text-[#1E462E] font-medium'
+                            : 'bg-white border-[#DCDAD4] text-[#55544F]'
                         }`}
                       >
                         <UserCheck className="w-4 h-4" />
@@ -1063,16 +1057,16 @@ export default function AdminPage() {
                     <button
                       type="button"
                       onClick={exportAuditExcel}
-                      className="px-3.5 py-2 rounded-full border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] text-[#1A73E8] text-xs font-medium flex items-center gap-1.5"
+                      className="px-3.5 py-2 border border-[#DCDAD4] bg-white hover:border-[#111111] text-[#111111] text-xs flex items-center gap-1.5"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>현재 목록 Excel 다운로드</span>
                     </button>
                   </div>
 
-                  <div className="max-h-72 overflow-auto border border-[#DADCE0] rounded-xl">
+                  <div className="max-h-72 overflow-auto border border-[#E5E4DF]">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-[#F8F9FA] text-[#5F6368] border-b border-[#DADCE0] sticky top-0">
+                      <thead className="bg-[#F5F4F0] text-[#55544F] border-b border-[#E5E4DF] sticky top-0">
                         <tr>
                           <th className="p-2.5">상태</th>
                           <th className="p-2.5">이름</th>
@@ -1083,39 +1077,39 @@ export default function AdminPage() {
                           <th className="p-2.5">비고</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#F1F3F4]">
+                      <tbody className="divide-y divide-[#EFECE6]">
                         {(auditFilterTab === 'unregistered' ? unregisteredList : registeredList).length ===
                         0 ? (
                           <tr>
-                            <td colSpan={7} className="p-6 text-center text-[#70757A]">
+                            <td colSpan={7} className="p-6 text-center text-[#767570]">
                               해당 조건의 인원이 없습니다.
                             </td>
                           </tr>
                         ) : (
                           (auditFilterTab === 'unregistered' ? unregisteredList : registeredList).map(
                             (p) => (
-                              <tr key={p.user_key} className="hover:bg-[#F8F9FA]">
+                              <tr key={p.user_key} className="hover:bg-[#FAF9F6]">
                                 <td className="p-2.5">
                                   {auditFilterTab === 'unregistered' ? (
-                                    <span className="px-2 py-0.5 rounded-full bg-[#FCE8E6] text-[#C5221F] font-medium">
+                                    <span className="px-2 py-0.5 bg-[#FDF4F3] text-[#8A1C1C]">
                                       미신청
                                     </span>
                                   ) : (
-                                    <span className="px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#137333] font-medium">
+                                    <span className="px-2 py-0.5 bg-[#F3F7F4] text-[#1E462E]">
                                       신청됨
                                     </span>
                                   )}
                                 </td>
-                                <td className="p-2.5 font-medium text-[#202124]">{p.name}</td>
+                                <td className="p-2.5 font-medium text-[#111111]">{p.name}</td>
                                 <td className="p-2.5">{p.cell_group}</td>
                                 <td className="p-2.5">{p.phone}</td>
-                                <td className="p-2.5 font-medium text-[#1A73E8]">
+                                <td className="p-2.5 font-medium text-[#111111]">
                                   {getChosenMenuForParticipant(p)}
                                 </td>
-                                <td className="p-2.5 text-[#5F6368]">
+                                <td className="p-2.5 text-[#6E6D68]">
                                   {[p.airport_arrival, p.airport_departure].filter(Boolean).join(' / ')}
                                 </td>
-                                <td className="p-2.5 text-[#5F6368]">{p.note}</td>
+                                <td className="p-2.5 text-[#6E6D68]">{p.note}</td>
                               </tr>
                             )
                           )
@@ -1130,55 +1124,55 @@ export default function AdminPage() {
         </section>
 
         {/* 4. 페이지 제목 및 기간 문구 수정 */}
-        <section className="bg-white rounded-2xl border border-[#DADCE0] overflow-hidden">
+        <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
             onClick={() => toggleMenu('general')}
-            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#F8F9FA] transition"
+            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition"
           >
-            <span className="flex items-center gap-3 font-medium text-[#202124] text-base">
-              <Type className="w-5 h-5 text-[#4285F4]" />
+            <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
+              <Type className="w-4 h-4 text-[#55544F]" />
               <span>4. 페이지 제목 및 기간 문구 수정</span>
             </span>
             <ChevronDown
-              className={`w-5 h-5 text-[#5F6368] transition-transform ${
+              className={`w-4 h-4 text-[#767570] transition-transform ${
                 openMenus.general ? 'rotate-180' : ''
               }`}
             />
           </button>
 
           {openMenus.general && (
-            <form onSubmit={saveTitles} className="px-6 pb-6 pt-3 border-t border-[#F1F3F4] space-y-3">
+            <form onSubmit={saveTitles} className="px-6 pb-6 pt-4 border-t border-[#EFECE6] space-y-3">
               <div>
-                <label className="block text-xs font-medium text-[#5F6368] mb-1">상단 일정 문구</label>
+                <label className="block text-xs text-[#6E6D68] mb-1">상단 일정 문구</label>
                 <input
                   type="text"
                   value={settings.badge_text}
                   onChange={(e) => setSettings({ ...settings, badge_text: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#DADCE0] focus:border-[#1A73E8] focus:outline-none text-sm"
+                  className="w-full px-3.5 py-2.5 border border-[#DCDAD4] focus:border-[#111111] focus:outline-none text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5F6368] mb-1">메인 페이지 대제목</label>
+                <label className="block text-xs text-[#6E6D68] mb-1">메인 페이지 대제목</label>
                 <input
                   type="text"
                   value={settings.main_title}
                   onChange={(e) => setSettings({ ...settings, main_title: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#DADCE0] focus:border-[#1A73E8] focus:outline-none text-sm font-medium"
+                  className="w-full px-3.5 py-2.5 border border-[#DCDAD4] focus:border-[#111111] focus:outline-none text-sm font-medium"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#5F6368] mb-1">부제목 (설명 문구)</label>
+                <label className="block text-xs text-[#6E6D68] mb-1">부제목 (설명 문구)</label>
                 <input
                   type="text"
                   value={settings.sub_title}
                   onChange={(e) => setSettings({ ...settings, sub_title: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-[#DADCE0] focus:border-[#1A73E8] focus:outline-none text-sm"
+                  className="w-full px-3.5 py-2.5 border border-[#DCDAD4] focus:border-[#111111] focus:outline-none text-sm"
                 />
               </div>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-md bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs sm:text-sm font-medium flex items-center gap-1.5"
+                className="px-5 py-2 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs sm:text-sm flex items-center gap-1.5"
               >
                 <Save className="w-4 h-4" /> 저장하기
               </button>
@@ -1187,45 +1181,45 @@ export default function AdminPage() {
         </section>
 
         {/* 5. ADMIN 비밀번호 변경 */}
-        <section className="bg-white rounded-2xl border border-[#DADCE0] overflow-hidden">
+        <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
             onClick={() => toggleMenu('security')}
-            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#F8F9FA] transition"
+            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition"
           >
-            <span className="flex items-center gap-3 font-medium text-[#202124] text-base">
-              <KeyRound className="w-5 h-5 text-[#F9AB00]" />
+            <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
+              <KeyRound className="w-4 h-4 text-[#55544F]" />
               <span>5. ADMIN 비밀번호 변경</span>
             </span>
             <ChevronDown
-              className={`w-5 h-5 text-[#5F6368] transition-transform ${
+              className={`w-4 h-4 text-[#767570] transition-transform ${
                 openMenus.security ? 'rotate-180' : ''
               }`}
             />
           </button>
 
           {openMenus.security && (
-            <form onSubmit={saveAdminPin} className="px-6 pb-6 pt-3 border-t border-[#F1F3F4] space-y-3">
-              <p className="text-xs text-[#5F6368]">새 관리자 비밀번호를 4자리 이상으로 입력하세요.</p>
+            <form onSubmit={saveAdminPin} className="px-6 pb-6 pt-4 border-t border-[#EFECE6] space-y-3">
+              <p className="text-xs text-[#6E6D68]">새 관리자 비밀번호를 4자리 이상으로 입력하세요.</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
                   type="password"
                   placeholder="새 비밀번호 입력"
                   value={newPin}
                   onChange={(e) => setNewPin(e.target.value)}
-                  className="px-3.5 py-2.5 rounded-lg border border-[#DADCE0] focus:border-[#1A73E8] focus:outline-none text-sm"
+                  className="px-3.5 py-2.5 border border-[#DCDAD4] focus:border-[#111111] focus:outline-none text-sm"
                 />
                 <input
                   type="password"
                   placeholder="새 비밀번호 다시 입력"
                   value={confirmPin}
                   onChange={(e) => setConfirmPin(e.target.value)}
-                  className="px-3.5 py-2.5 rounded-lg border border-[#DADCE0] focus:border-[#1A73E8] focus:outline-none text-sm"
+                  className="px-3.5 py-2.5 border border-[#DCDAD4] focus:border-[#111111] focus:outline-none text-sm"
                 />
               </div>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-md bg-[#202124] hover:bg-[#3C4043] text-white text-xs sm:text-sm font-medium flex items-center gap-1.5"
+                className="px-5 py-2 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs sm:text-sm flex items-center gap-1.5"
               >
                 <Save className="w-4 h-4" /> 비밀번호 변경
               </button>
@@ -1234,67 +1228,67 @@ export default function AdminPage() {
         </section>
 
         {/* 6. 길안내 목적지 등록/관리 */}
-        <section className="bg-white rounded-2xl border border-[#DADCE0] overflow-hidden">
+        <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
             onClick={() => toggleMenu('locations')}
-            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#F8F9FA] transition"
+            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition"
           >
-            <span className="flex items-center gap-3 font-medium text-[#202124] text-base">
-              <Navigation className="w-5 h-5 text-[#34A853]" />
+            <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
+              <Navigation className="w-4 h-4 text-[#55544F]" />
               <span>6. 길안내 목적지 등록/관리</span>
             </span>
             <ChevronDown
-              className={`w-5 h-5 text-[#5F6368] transition-transform ${
+              className={`w-4 h-4 text-[#767570] transition-transform ${
                 openMenus.locations ? 'rotate-180' : ''
               }`}
             />
           </button>
 
           {openMenus.locations && (
-            <div className="px-6 pb-6 pt-3 border-t border-[#F1F3F4]">
+            <div className="px-6 pb-6 pt-4 border-t border-[#EFECE6]">
               <form
                 onSubmit={addLocation}
-                className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4 p-4 bg-[#F8F9FA] rounded-xl border border-[#DADCE0]"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4 p-4 bg-[#FAF9F6] border border-[#E5E4DF]"
               >
                 <input
                   type="text"
                   placeholder="장소명 (예: 세미나 본관)"
                   value={newLoc.title}
                   onChange={(e) => setNewLoc({ ...newLoc, title: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white"
+                  className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
                 />
                 <input
                   type="text"
                   placeholder="도로명 주소"
                   value={newLoc.address}
                   onChange={(e) => setNewLoc({ ...newLoc, address: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white"
+                  className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
                 />
                 <input
                   type="text"
                   placeholder="위도 (예: 37.6599)"
                   value={newLoc.lat}
                   onChange={(e) => setNewLoc({ ...newLoc, lat: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white"
+                  className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
                 />
                 <input
                   type="text"
                   placeholder="경도 (예: 128.6705)"
                   value={newLoc.lng}
                   onChange={(e) => setNewLoc({ ...newLoc, lng: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white"
+                  className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
                 />
                 <input
                   type="text"
                   placeholder="안내 메모 (선택)"
                   value={newLoc.note}
                   onChange={(e) => setNewLoc({ ...newLoc, note: e.target.value })}
-                  className="sm:col-span-2 px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white"
+                  className="sm:col-span-2 px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
                 />
                 <button
                   type="submit"
-                  className="sm:col-span-2 py-2 rounded-lg bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium flex items-center justify-center gap-1"
+                  className="sm:col-span-2 py-2 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs flex items-center justify-center gap-1"
                 >
                   <Plus className="w-4 h-4" /> 목적지 추가
                 </button>
@@ -1304,17 +1298,17 @@ export default function AdminPage() {
                 {locations.map((loc) => (
                   <div
                     key={loc.id}
-                    className="flex items-center justify-between p-3 rounded-xl border border-[#DADCE0] text-sm"
+                    className="flex items-center justify-between p-3 border border-[#E5E4DF] text-sm"
                   >
                     <div>
-                      <div className="font-medium text-[#202124]">{loc.title}</div>
-                      <div className="text-xs text-[#5F6368]">
+                      <div className="font-medium text-[#111111]">{loc.title}</div>
+                      <div className="text-xs text-[#6E6D68]">
                         {loc.address} ({loc.lat}, {loc.lng})
                       </div>
                     </div>
                     <button
                       onClick={() => deleteLocation(loc.id)}
-                      className="p-2 text-[#EA4335] hover:bg-[#FCE8E6] rounded-full"
+                      className="p-2 text-[#8A1C1C] hover:bg-[#FDF4F3]"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -1326,33 +1320,33 @@ export default function AdminPage() {
         </section>
 
         {/* 7. 세미나 일정표 관리 */}
-        <section className="bg-white rounded-2xl border border-[#DADCE0] overflow-hidden">
+        <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
             onClick={() => toggleMenu('schedules')}
-            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#F8F9FA] transition"
+            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition"
           >
-            <span className="flex items-center gap-3 font-medium text-[#202124] text-base">
-              <Calendar className="w-5 h-5 text-[#4285F4]" />
+            <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
+              <Calendar className="w-4 h-4 text-[#55544F]" />
               <span>7. 세미나 일정표 관리</span>
             </span>
             <ChevronDown
-              className={`w-5 h-5 text-[#5F6368] transition-transform ${
+              className={`w-4 h-4 text-[#767570] transition-transform ${
                 openMenus.schedules ? 'rotate-180' : ''
               }`}
             />
           </button>
 
           {openMenus.schedules && (
-            <div className="px-6 pb-6 pt-3 border-t border-[#F1F3F4]">
+            <div className="px-6 pb-6 pt-4 border-t border-[#EFECE6]">
               <form
                 onSubmit={addSchedule}
-                className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4 p-4 bg-[#F8F9FA] rounded-xl border border-[#DADCE0]"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4 p-4 bg-[#FAF9F6] border border-[#E5E4DF]"
               >
                 <select
                   value={newSched.day_key}
                   onChange={(e) => setNewSched({ ...newSched, day_key: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white"
+                  className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
                 >
                   <option value="24">2/24 (수)</option>
                   <option value="25">2/25 (목)</option>
@@ -1364,53 +1358,53 @@ export default function AdminPage() {
                   placeholder="시간 (예: 14:00 - 15:30)"
                   value={newSched.time_range}
                   onChange={(e) => setNewSched({ ...newSched, time_range: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white"
+                  className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
                 />
                 <input
                   type="text"
                   placeholder="세션 제목"
                   value={newSched.title}
                   onChange={(e) => setNewSched({ ...newSched, title: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white"
+                  className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
                 />
                 <input
                   type="text"
                   placeholder="장소 (예: 대강당)"
                   value={newSched.location}
                   onChange={(e) => setNewSched({ ...newSched, location: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white"
+                  className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
                 />
                 <input
                   type="text"
                   placeholder="발표자/담당"
                   value={newSched.speaker}
                   onChange={(e) => setNewSched({ ...newSched, speaker: e.target.value })}
-                  className="px-3 py-2 rounded-lg border border-[#DADCE0] text-sm bg-white"
+                  className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
                 />
                 <button
                   type="submit"
-                  className="py-2 rounded-lg bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs font-medium flex items-center justify-center gap-1"
+                  className="py-2 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs flex items-center justify-center gap-1"
                 >
                   <Plus className="w-4 h-4" /> 일정 추가
                 </button>
               </form>
 
-              <div className="space-y-2 max-h-80 overflow-y-auto">
+              <div className="space-y-2 max-h-80 overflow-auto border border-[#E5E4DF] p-2">
                 {schedules.map((s) => (
                   <div
                     key={s.id}
-                    className="flex items-center justify-between p-3 rounded-xl border border-[#DADCE0] text-xs sm:text-sm"
+                    className="flex items-center justify-between p-3 border-b last:border-b-0 border-[#EFECE6] text-xs sm:text-sm"
                   >
                     <div>
-                      <span className="font-medium text-[#1A73E8] mr-2">
+                      <span className="font-medium text-[#111111] mr-2">
                         [2/{s.day_key}] {s.time_range}
                       </span>
-                      <span className="font-medium text-[#202124]">{s.title}</span>
-                      {s.location && <span className="text-[#5F6368] ml-2">({s.location})</span>}
+                      <span className="text-[#111111]">{s.title}</span>
+                      {s.location && <span className="text-[#6E6D68] ml-2">({s.location})</span>}
                     </div>
                     <button
                       onClick={() => deleteSchedule(s.id)}
-                      className="p-1.5 text-[#EA4335] hover:bg-[#FCE8E6] rounded-full"
+                      className="p-1.5 text-[#8A1C1C] hover:bg-[#FDF4F3]"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

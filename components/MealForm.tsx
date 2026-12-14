@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Lock, Search, ChevronDown } from 'lucide-react';
+import { Lock, ChevronDown, UserCheck } from 'lucide-react';
 import { supabase, MealConfig, parseMenuOptions, getSelectedMealLabel } from '@/lib/supabase';
 
 export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] }) {
@@ -10,7 +10,6 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
   const [isLoaded, setIsLoaded] = useState(false);
   const [participantInfo, setParticipantInfo] = useState<{ cell_group?: string; note?: string } | null>(null);
 
-  // 각 끼니별 선택된 메뉴명 저장 ('' = 미신청 / 먹지 않음)
   const [meals, setMeals] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -39,7 +38,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
       setLoading(false);
 
       if (regRes.error) {
-        setStatusMsg({ type: 'err', text: '조회 중 오류가 발생했습니다: ' + regRes.error.message });
+        setStatusMsg({ type: 'err', text: '본인확인 중 오류가 발생했습니다: ' + regRes.error.message });
         return;
       }
 
@@ -59,12 +58,12 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
       if (regRes.data && regRes.data.meals) {
         setStatusMsg({
           type: 'ok',
-          text: `${name.trim()}님의 식사 신청 내역을 불러왔습니다. 각 끼니별 드롭메뉴에서 원하시는 메뉴를 선택하세요.`,
+          text: `${name.trim()}님 본인확인 완료 — 기존 신청 내역을 불러왔습니다. 각 끼니별 메뉴를 선택 후 저장하세요.`,
         });
       } else {
         setStatusMsg({
           type: 'ok',
-          text: `${name.trim()}님${partRes.data?.cell_group ? ` (${partRes.data.cell_group})` : ''} — 각 끼니별 드롭메뉴에서 메뉴를 선택 후 저장하세요.`,
+          text: `${name.trim()}님${partRes.data?.cell_group ? ` (${partRes.data.cell_group})` : ''} 본인확인 완료 — 각 끼니별 메뉴를 선택 후 저장하세요.`,
         });
       }
       setIsLoaded(true);
@@ -102,7 +101,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
       if (error) {
         setStatusMsg({ type: 'err', text: '저장에 실패했습니다: ' + error.message });
       } else {
-        setStatusMsg({ type: 'ok', text: '끼니별 메뉴 선택 내역이 실시간으로 저장되었습니다.' });
+        setStatusMsg({ type: 'ok', text: '끼니별 메뉴 신청 내역이 저장되었습니다.' });
       }
     } catch (err: any) {
       setSaving(false);
@@ -113,75 +112,80 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
   const sortedConfigs = [...mealConfigs].sort((a, b) => a.sort_order - b.sort_order);
 
   return (
-    <div>
-      {/* Google Search Bar 스타일 본인 조회 폼 */}
-      <form onSubmit={handleLookup} className="mb-4">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center bg-white border border-[#DFE1E5] hover:shadow-google focus-within:shadow-google rounded-2xl sm:rounded-full px-4 py-1.5 transition">
-          <div className="flex items-center flex-1 py-1.5 sm:py-0">
-            <Search className="w-4 h-4 text-[#9AA0A6] mr-3 shrink-0" />
-            <input
-              type="text"
-              placeholder="성함 입력 (예: 홍길동)"
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setIsLoaded(false);
-              }}
-              className="w-full text-sm text-[#202124] placeholder-[#80868B] bg-transparent focus:outline-none"
-            />
-          </div>
-          <div className="hidden sm:block w-px h-5 bg-[#DADCE0] mx-3" />
-          <div className="flex items-center justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F1F3F4]">
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={4}
-              placeholder="휴대폰 뒤 4자리"
-              value={phoneLast4}
-              onChange={(e) => {
-                setPhoneLast4(e.target.value.replace(/\D/g, ''));
-                setIsLoaded(false);
-              }}
-              className="w-32 text-sm text-[#202124] placeholder-[#80868B] bg-transparent focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-4 py-1.5 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs sm:text-sm font-medium transition shrink-0"
-            >
-              {loading ? '조회중...' : '조회'}
-            </button>
-          </div>
+    <div className="space-y-5">
+      {/* 에디토리얼 본인확인 바 */}
+      <form onSubmit={handleLookup} className="bg-[#FAF9F6] border border-[#E5E4DF] p-4 sm:p-5">
+        <div className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase mb-3">
+          MEMBER VERIFICATION · 본인확인
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input
+            type="text"
+            placeholder="성함 입력 (예: 홍길동)"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setIsLoaded(false);
+            }}
+            className="sm:col-span-5 px-3.5 py-2.5 bg-white border border-[#DCDAD4] focus:border-[#111111] focus:outline-none text-sm text-[#111111] placeholder-[#8E8D87]"
+          />
+          <input
+            type="text"
+            inputMode="numeric"
+            maxLength={4}
+            placeholder="휴대폰 뒤 4자리"
+            value={phoneLast4}
+            onChange={(e) => {
+              setPhoneLast4(e.target.value.replace(/\D/g, ''));
+              setIsLoaded(false);
+            }}
+            className="sm:col-span-4 px-3.5 py-2.5 bg-white border border-[#DCDAD4] focus:border-[#111111] focus:outline-none text-sm text-[#111111] placeholder-[#8E8D87] tabular-nums"
+          />
+          <button
+            type="submit"
+            disabled={loading}
+            className="sm:col-span-3 py-2.5 px-4 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs sm:text-sm font-normal tracking-wide flex items-center justify-center gap-1.5 transition"
+          >
+            <UserCheck className="w-4 h-4" />
+            <span>{loading ? '확인중...' : '본인확인'}</span>
+          </button>
         </div>
       </form>
 
       {participantInfo && (participantInfo.cell_group || participantInfo.note) && (
-        <div className="mb-3 px-4 py-2 rounded-xl bg-[#F8F9FA] border border-[#DADCE0] text-xs text-[#3C4043] flex flex-wrap gap-3">
-          {participantInfo.cell_group && <span>소속셀: <strong>{participantInfo.cell_group}</strong></span>}
-          {participantInfo.note && <span>비고: <strong>{participantInfo.note}</strong></span>}
+        <div className="px-4 py-2.5 bg-[#F5F4F0] border border-[#E5E4DF] text-xs text-[#3D3C38] flex flex-wrap gap-4">
+          {participantInfo.cell_group && (
+            <span>
+              소속셀: <strong className="font-medium">{participantInfo.cell_group}</strong>
+            </span>
+          )}
+          {participantInfo.note && (
+            <span>
+              비고: <strong className="font-medium">{participantInfo.note}</strong>
+            </span>
+          )}
         </div>
       )}
 
       {statusMsg && (
         <div
-          className={`px-4 py-2.5 rounded-xl text-xs font-medium mb-4 border ${
+          className={`px-4 py-3 text-xs font-normal border ${
             statusMsg.type === 'ok'
-              ? 'bg-[#E6F4EA] text-[#137333] border-[#CEEAD6]'
-              : 'bg-[#FCE8E6] text-[#C5221F] border-[#FAD2CF]'
+              ? 'bg-[#F3F7F4] text-[#1E462E] border-[#C8DEC9]'
+              : 'bg-[#FDF4F3] text-[#8A1C1C] border-[#F2C7C4]'
           }`}
         >
           {statusMsg.text}
         </div>
       )}
 
-      {/* 각 끼니별 드롭다운 메뉴 선택 리스트 */}
-      <div className={`space-y-2.5 ${!isLoaded ? 'opacity-65 pointer-events-none' : ''}`}>
+      {/* 각 끼니별 메뉴 드롭다운 리스트 */}
+      <div className={`space-y-2.5 ${!isLoaded ? 'opacity-60 pointer-events-none' : ''}`}>
         {sortedConfigs.map((cfg) => {
           const options = parseMenuOptions(cfg.menu);
           const selectedValue = meals[cfg.slot_key] || '';
           const isSelected = Boolean(selectedValue);
 
-          // 만약 기존에 선택했던 메뉴가 관리자에 의해 수정되었더라도 선택값이 유실되지 않도록 옵션에 포함
           const displayOptions =
             selectedValue && !options.includes(selectedValue)
               ? [selectedValue, ...options]
@@ -190,48 +194,47 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
           return (
             <div
               key={cfg.slot_key}
-              className={`p-4 rounded-xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              className={`p-4 sm:p-5 border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                 cfg.is_locked
-                  ? 'bg-[#F8F9FA] border-[#DADCE0]'
+                  ? 'bg-[#F5F4F0] border-[#E5E4DF]'
                   : isSelected
-                  ? 'bg-[#E8F0FE]/50 border-[#1A73E8]'
-                  : 'bg-white border-[#DADCE0] hover:bg-[#F8F9FA]'
+                  ? 'bg-[#FAF9F6] border-[#111111]'
+                  : 'bg-white border-[#E5E4DF] hover:border-[#B8B6B0]'
               }`}
             >
               <div className="flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-sm text-[#202124]">{cfg.label}</span>
+                  <span className="font-medium text-sm text-[#111111]">{cfg.label}</span>
                   {cfg.is_locked ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F1F3F4] text-[#5F6368]">
+                    <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 bg-[#E5E4DF] text-[#55544F]">
                       <Lock className="w-3 h-3" /> 마감
                     </span>
                   ) : isSelected ? (
-                    <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#E8F0FE] text-[#1967D2]">
-                      신청됨
+                    <span className="inline-flex items-center text-[11px] px-2 py-0.5 bg-[#111111] text-white">
+                      선택완료
                     </span>
                   ) : (
-                    <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#F1F3F4] text-[#70757A]">
-                      미신청
+                    <span className="inline-flex items-center text-[11px] px-2 py-0.5 bg-[#F5F4F0] text-[#767570]">
+                      미선택
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-[#5F6368] mt-1">
-                  선택 가능 메뉴: {options.join(' / ')}
+                <p className="text-xs text-[#6E6D68] mt-1">
+                  메뉴 옵션: {options.join(' · ')}
                 </p>
               </div>
 
-              {/* 드롭다운 Select 박스 */}
-              <div className="relative w-full sm:w-56 shrink-0">
+              <div className="relative w-full sm:w-60 shrink-0">
                 <select
                   disabled={cfg.is_locked || !isLoaded}
                   value={selectedValue}
                   onChange={(e) => handleSelectMenu(cfg.slot_key, e.target.value, cfg.is_locked)}
-                  className={`w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl border text-xs sm:text-sm font-medium focus:outline-none transition cursor-pointer ${
+                  className={`w-full appearance-none pl-3.5 pr-9 py-2.5 border text-xs sm:text-sm focus:outline-none transition cursor-pointer ${
                     cfg.is_locked
-                      ? 'bg-[#F1F3F4] border-[#DADCE0] text-[#80868B] cursor-not-allowed'
+                      ? 'bg-[#EFECE6] border-[#DCDAD4] text-[#8E8D87] cursor-not-allowed'
                       : isSelected
-                      ? 'bg-white border-[#1A73E8] text-[#1967D2] shadow-sm'
-                      : 'bg-white border-[#DADCE0] text-[#3C4043] hover:border-[#80868B]'
+                      ? 'bg-white border-[#111111] text-[#111111] font-medium'
+                      : 'bg-white border-[#DCDAD4] text-[#3D3C38] hover:border-[#111111]'
                   }`}
                 >
                   <option value="">미신청 (식사 안 함)</option>
@@ -241,7 +244,7 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#5F6368] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+                <ChevronDown className="w-4 h-4 text-[#6E6D68] pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
               </div>
             </div>
           );
@@ -249,21 +252,21 @@ export default function MealForm({ mealConfigs }: { mealConfigs: MealConfig[] })
       </div>
 
       {isLoaded && (
-        <div className="mt-5 flex justify-center gap-3">
+        <div className="pt-2 flex flex-wrap items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={() => setMeals({})}
+            className="px-5 py-2.5 border border-[#DCDAD4] bg-white hover:border-[#111111] text-[#3D3C38] text-xs sm:text-sm transition"
+          >
+            선택 초기화
+          </button>
           <button
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="px-6 py-2.5 rounded-md bg-[#1A73E8] hover:bg-[#1557B0] text-white font-medium text-sm shadow-sm transition"
+            className="px-7 py-2.5 bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs sm:text-sm font-normal tracking-wide transition"
           >
             {saving ? '저장 중...' : '식사 신청 저장'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMeals({})}
-            className="px-4 py-2.5 rounded-md bg-[#F8F9FA] hover:bg-[#F1F3F4] border border-[#F8F9FA] hover:border-[#DADCE0] text-[#3C4043] font-medium text-sm transition"
-          >
-            전체 미신청 초기화
           </button>
         </div>
       )}

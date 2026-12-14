@@ -7,9 +7,21 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      boxShadow: {
-        'google': '0 1px 6px rgba(32,33,36,0.28)',
-        'google-sm': '0 1px 3px rgba(32,33,36,0.12)',
+      fontFamily: {
+        sans: [
+          'Pretendard',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'Segoe UI',
+          'Roboto',
+          'Helvetica Neue',
+          'Arial',
+          'sans-serif',
+        ],
+      },
+      letterSpacing: {
+        editorial: '-0.025em',
+        widecaps: '0.18em',
       },
     },
   },

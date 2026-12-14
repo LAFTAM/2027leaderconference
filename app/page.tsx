@@ -8,7 +8,7 @@ import {
   Calendar,
   RefreshCw,
   LayoutGrid,
-  Settings,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   supabase,
@@ -22,7 +22,7 @@ import ScheduleSection from '@/components/ScheduleSection';
 import MealForm from '@/components/MealForm';
 import NaviButtons from '@/components/NaviButtons';
 
-// 전체보기 삭제, 보기 순서: 일정표 / 식사신청 / 길안내
+// 보기 순서: 일정표 / 식사신청 / 길안내 (미신청자 조회는 ADMIN 전용)
 type TabFilter = 'schedule' | 'meal' | 'navi';
 
 export default function HomePage() {
@@ -40,7 +40,6 @@ export default function HomePage() {
   const [syncStatus, setSyncStatus] = useState<'checking' | 'ok' | 'error'>('checking');
   const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
 
-  // 기본 첫 화면은 '일정표'
   const [activeTab, setActiveTab] = useState<TabFilter>('schedule');
   const [appLauncherOpen, setAppLauncherOpen] = useState(false);
 
@@ -103,130 +102,128 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
-      {/* 상단 바 */}
-      <header className="w-full px-4 sm:px-6 py-3 flex items-center justify-between text-xs sm:text-sm text-[#202124]">
-        <div className="flex items-center gap-3">
-          <span className="text-[#5F6368] font-medium hidden sm:inline">{settings.badge_text}</span>
-          <button
-            type="button"
-            onClick={fetchAll}
-            title={lastSyncedAt ? `마지막 동기화: ${lastSyncedAt}` : 'DB 동기화 확인'}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full hover:bg-[#F1F3F4] text-[#5F6368] transition"
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                syncStatus === 'ok'
-                  ? 'bg-[#34A853]'
-                  : syncStatus === 'error'
-                  ? 'bg-[#EA4335]'
-                  : 'bg-[#FBBC05] animate-pulse'
-              }`}
-            />
-            <span>
-              {syncStatus === 'checking'
-                ? '동기화 중...'
-                : syncStatus === 'ok'
-                ? `동기화됨${lastSyncedAt ? ` · ${lastSyncedAt}` : ''}`
-                : '연결 확인 필요'}
+    <div className="min-h-screen bg-white text-[#111111] flex flex-col">
+      {/* 더현대 서울 스타일 상단 GNB 바 */}
+      <header className="w-full border-b border-[#E5E4DF] bg-white/95 backdrop-blur sticky top-0 z-30">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between text-xs">
+          <div className="flex items-center gap-3">
+            <span className="font-semibold tracking-widecaps text-[#111111] uppercase">
+              SEMINAR GUIDE
             </span>
-            <RefreshCw className={`w-3 h-3 ${syncStatus === 'checking' ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
+            <span className="text-[#DCDAD4] hidden sm:inline">|</span>
+            <button
+              type="button"
+              onClick={fetchAll}
+              title={lastSyncedAt ? `마지막 동기화: ${lastSyncedAt}` : 'DB 동기화 확인'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#E5E4DF] bg-[#FAF9F6] hover:border-[#111111] text-[#55544F] transition"
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  syncStatus === 'ok'
+                    ? 'bg-[#2E7D32]'
+                    : syncStatus === 'error'
+                    ? 'bg-[#C62828]'
+                    : 'bg-[#B28704] animate-pulse'
+                }`}
+              />
+              <span>
+                {syncStatus === 'checking'
+                  ? 'SYNCING'
+                  : syncStatus === 'ok'
+                  ? `SYNCED${lastSyncedAt ? ` · ${lastSyncedAt}` : ''}`
+                  : 'OFFLINE'}
+              </span>
+              <RefreshCw className={`w-3 h-3 ${syncStatus === 'checking' ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
 
-        <div className="flex items-center gap-2 relative">
-          <button
-            type="button"
-            onClick={() => setAppLauncherOpen(!appLauncherOpen)}
-            title="메뉴 바로가기"
-            className="p-2 rounded-full hover:bg-[#F1F3F4] text-[#5F6368] transition"
-          >
-            <LayoutGrid className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2 relative">
+            <button
+              type="button"
+              onClick={() => setAppLauncherOpen(!appLauncherOpen)}
+              title="메뉴 바로가기"
+              className="p-2 border border-[#E5E4DF] bg-[#FAF9F6] hover:border-[#111111] text-[#111111] transition"
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
 
-          {appLauncherOpen && (
-            <div className="absolute right-0 top-11 w-64 bg-[#F8FAFD] rounded-3xl shadow-google border border-[#DADCE0] p-3 z-50">
-              <div className="bg-white rounded-2xl p-2 grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => selectMenuFromLauncher('schedule')}
-                  className="flex flex-col items-center justify-center p-3 rounded-xl hover:bg-[#F1F3F4] transition text-center"
-                >
-                  <div className="w-9 h-9 rounded-full bg-[#E8F0FE] text-[#1A73E8] flex items-center justify-center mb-1">
-                    <Calendar className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-medium text-[#202124]">일정표</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => selectMenuFromLauncher('meal')}
-                  className="flex flex-col items-center justify-center p-3 rounded-xl hover:bg-[#F1F3F4] transition text-center"
-                >
-                  <div className="w-9 h-9 rounded-full bg-[#FCE8E6] text-[#EA4335] flex items-center justify-center mb-1">
-                    <Utensils className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-medium text-[#202124]">식사 신청</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => selectMenuFromLauncher('navi')}
-                  className="flex flex-col items-center justify-center p-3 rounded-xl hover:bg-[#F1F3F4] transition text-center"
-                >
-                  <div className="w-9 h-9 rounded-full bg-[#E6F4EA] text-[#34A853] flex items-center justify-center mb-1">
-                    <Navigation className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-medium text-[#202124]">길안내</span>
-                </button>
-                <Link
-                  href="/admin"
-                  onClick={() => setAppLauncherOpen(false)}
-                  className="flex flex-col items-center justify-center p-3 rounded-xl hover:bg-[#F1F3F4] transition text-center"
-                >
-                  <div className="w-9 h-9 rounded-full bg-[#FEF7E0] text-[#F9AB00] flex items-center justify-center mb-1">
-                    <Settings className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-medium text-[#202124]">관리자</span>
-                </Link>
+            {appLauncherOpen && (
+              <div className="absolute right-0 top-11 w-60 bg-white border border-[#111111] shadow-lg p-2 z-50">
+                <div className="px-3 py-1.5 text-[10px] tracking-widecaps text-[#767570] uppercase border-b border-[#EFECE6]">
+                  QUICK NAVIGATION
+                </div>
+                <div className="py-1 space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => selectMenuFromLauncher('schedule')}
+                    className="w-full px-3 py-2 text-left text-xs text-[#111111] hover:bg-[#FAF9F6] flex items-center gap-2.5"
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-[#55544F]" />
+                    <span>일정표</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectMenuFromLauncher('meal')}
+                    className="w-full px-3 py-2 text-left text-xs text-[#111111] hover:bg-[#FAF9F6] flex items-center gap-2.5"
+                  >
+                    <Utensils className="w-3.5 h-3.5 text-[#55544F]" />
+                    <span>식사 신청</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectMenuFromLauncher('navi')}
+                    className="w-full px-3 py-2 text-left text-xs text-[#111111] hover:bg-[#FAF9F6] flex items-center gap-2.5"
+                  >
+                    <Navigation className="w-3.5 h-3.5 text-[#55544F]" />
+                    <span>길안내</span>
+                  </button>
+                  <div className="border-t border-[#EFECE6] my-1" />
+                  <Link
+                    href="/admin"
+                    onClick={() => setAppLauncherOpen(false)}
+                    className="w-full px-3 py-2 text-left text-xs text-[#55544F] hover:bg-[#FAF9F6] flex items-center gap-2.5"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>ADMIN 관리</span>
+                  </Link>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          <Link
-            href="/admin"
-            className="px-4 py-1.5 rounded-md bg-[#1A73E8] hover:bg-[#1557B0] text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span>ADMIN</span>
-          </Link>
+            <Link
+              href="/admin"
+              className="px-3.5 py-2 border border-[#111111] bg-white hover:bg-[#111111] text-[#111111] hover:text-white text-xs tracking-wide transition flex items-center gap-1.5"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>ADMIN</span>
+            </Link>
+          </div>
         </div>
       </header>
 
-      {/* 중앙 Hero 타이틀 영역 */}
-      <section className="max-w-2xl w-full mx-auto px-4 pt-6 pb-4 text-center">
-        <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5F6368] mb-2">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#4285F4]" />
-          <span className="w-1.5 h-1.5 rounded-full bg-[#EA4335]" />
-          <span className="w-1.5 h-1.5 rounded-full bg-[#FBBC05]" />
-          <span className="w-1.5 h-1.5 rounded-full bg-[#34A853]" />
-          <span className="ml-1">{settings.badge_text}</span>
+      {/* 더현대 서울 스토어 스타일 에디토리얼 헤더 */}
+      <section className="w-full bg-[#FAF9F6] border-b border-[#E5E4DF]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-9 sm:py-12">
+          <p className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase mb-2.5">
+            {settings.badge_text}
+          </p>
+          <h1 className="text-2xl sm:text-4xl font-normal tracking-editorial text-[#111111] leading-tight">
+            {settings.main_title}
+          </h1>
+          <p className="text-xs sm:text-sm text-[#55544F] mt-2.5">{settings.sub_title}</p>
         </div>
-
-        <h1 className="text-3xl sm:text-4xl font-normal tracking-tight text-[#202124]">
-          {settings.main_title}
-        </h1>
-        <p className="text-xs sm:text-sm text-[#5F6368] mt-2">{settings.sub_title}</p>
       </section>
 
-      {/* Google 검색 탭 바 — 순서: 일정표 / 식사 신청 / 길안내 (전체보기 삭제) */}
-      <nav className="border-b border-[#DADCE0] sticky top-0 bg-white/95 backdrop-blur z-20">
-        <div className="max-w-2xl mx-auto px-4 flex items-center justify-center sm:justify-start gap-8 overflow-x-auto no-scrollbar text-xs sm:text-sm">
+      {/* 탭 네비게이션 — 순서: 일정표 / 식사 신청 / 길안내 */}
+      <nav className="border-b border-[#E5E4DF] bg-white">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 flex items-center gap-7 overflow-x-auto text-xs sm:text-sm">
           <button
             type="button"
             onClick={() => setActiveTab('schedule')}
-            className={`py-3.5 border-b-[3px] font-medium whitespace-nowrap flex items-center gap-1.5 transition ${
+            className={`py-4 border-b-2 whitespace-nowrap flex items-center gap-2 transition ${
               activeTab === 'schedule'
-                ? 'border-[#1A73E8] text-[#1A73E8]'
-                : 'border-transparent text-[#5F6368] hover:text-[#202124]'
+                ? 'border-[#111111] text-[#111111] font-medium'
+                : 'border-transparent text-[#767570] hover:text-[#111111]'
             }`}
           >
             <Calendar className="w-4 h-4" />
@@ -236,10 +233,10 @@ export default function HomePage() {
           <button
             type="button"
             onClick={() => setActiveTab('meal')}
-            className={`py-3.5 border-b-[3px] font-medium whitespace-nowrap flex items-center gap-1.5 transition ${
+            className={`py-4 border-b-2 whitespace-nowrap flex items-center gap-2 transition ${
               activeTab === 'meal'
-                ? 'border-[#1A73E8] text-[#1A73E8]'
-                : 'border-transparent text-[#5F6368] hover:text-[#202124]'
+                ? 'border-[#111111] text-[#111111] font-medium'
+                : 'border-transparent text-[#767570] hover:text-[#111111]'
             }`}
           >
             <Utensils className="w-4 h-4" />
@@ -249,10 +246,10 @@ export default function HomePage() {
           <button
             type="button"
             onClick={() => setActiveTab('navi')}
-            className={`py-3.5 border-b-[3px] font-medium whitespace-nowrap flex items-center gap-1.5 transition ${
+            className={`py-4 border-b-2 whitespace-nowrap flex items-center gap-2 transition ${
               activeTab === 'navi'
-                ? 'border-[#1A73E8] text-[#1A73E8]'
-                : 'border-transparent text-[#5F6368] hover:text-[#202124]'
+                ? 'border-[#111111] text-[#111111] font-medium'
+                : 'border-transparent text-[#767570] hover:text-[#111111]'
             }`}
           >
             <Navigation className="w-4 h-4" />
@@ -261,55 +258,64 @@ export default function HomePage() {
         </div>
       </nav>
 
-      {/* 메인 콘텐츠 컨테이너 */}
-      <main className="max-w-2xl w-full mx-auto px-4 py-6 pb-20 flex-1">
+      {/* 메인 콘텐츠 영역 */}
+      <main className="max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 pb-20 flex-1">
         {syncStatus === 'error' && (
-          <div className="mb-6 p-4 rounded-xl bg-[#FCE8E6] border border-[#FAD2CF] text-[#C5221F] text-xs space-y-1">
-            <div className="font-bold text-sm">데이터베이스(Supabase) 연결이 확인되지 않습니다.</div>
+          <div className="mb-6 p-4 bg-[#FDF4F3] border border-[#F2C7C4] text-[#8A1C1C] text-xs space-y-1">
+            <div className="font-medium text-sm">데이터베이스(Supabase) 연결이 확인되지 않습니다.</div>
             <p>
-              Supabase SQL Editor에서 테이블 생성 쿼리를 실행했는지 확인한 후 상단 동기화 버튼을 눌러주세요.
+              Supabase SQL Editor에서 테이블 생성 쿼리를 실행했는지 확인한 후 상단 SYNC 버튼을 눌러주세요.
             </p>
           </div>
         )}
 
-        {/* 1. 일정표 탭 */}
         {activeTab === 'schedule' && (
           <section>
-            <div className="flex items-center gap-2 mb-4">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#4285F4]" />
-              <h2 className="text-lg font-medium text-[#202124]">세미나 일정표</h2>
+            <div className="mb-5">
+              <span className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase">
+                SCHEDULE
+              </span>
+              <h2 className="text-xl font-normal tracking-editorial text-[#111111] mt-1">
+                세미나 일정표
+              </h2>
             </div>
             <ScheduleSection schedules={schedules} />
           </section>
         )}
 
-        {/* 2. 식사 신청 탭 */}
         {activeTab === 'meal' && (
           <section>
-            <div className="flex items-center gap-2 mb-4">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#EA4335]" />
-              <h2 className="text-lg font-medium text-[#202124]">식사 신청 및 메뉴 선택</h2>
+            <div className="mb-5">
+              <span className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase">
+                DINING RESERVATION
+              </span>
+              <h2 className="text-xl font-normal tracking-editorial text-[#111111] mt-1">
+                식사 신청 및 메뉴 선택
+              </h2>
             </div>
             <MealForm mealConfigs={mealConfigs} />
           </section>
         )}
 
-        {/* 3. 길안내 탭 */}
         {activeTab === 'navi' && (
           <section>
-            <div className="flex items-center gap-2 mb-4">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#34A853]" />
-              <h2 className="text-lg font-medium text-[#202124]">목적지 길안내 · 내비게이션 연동</h2>
+            <div className="mb-5">
+              <span className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase">
+                WAYFINDING
+              </span>
+              <h2 className="text-xl font-normal tracking-editorial text-[#111111] mt-1">
+                길안내 · 내비게이션 연결
+              </h2>
             </div>
             <NaviButtons locations={locations} />
           </section>
         )}
       </main>
 
-      {/* 하단 푸터 */}
-      <footer className="bg-[#F2F2F2] border-t border-[#DADCE0] text-xs text-[#70757A] py-4 px-6">
-        <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>{settings.main_title}</span>
+      {/* 하단 에디토리얼 푸터 */}
+      <footer className="bg-[#FAF9F6] border-t border-[#E5E4DF] text-xs text-[#767570] py-5 px-4 sm:px-6">
+        <div className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span className="tracking-wide">{settings.main_title}</span>
           <span>최대 200명 실시간 동기화 지원</span>
         </div>
       </footer>
