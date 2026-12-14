@@ -1,0 +1,49 @@
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key';
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+export type MealSlotKey =
+  | '24_dinner'
+  | '25_lunch'
+  | '25_dinner'
+  | '26_lunch'
+  | '26_dinner'
+  | '27_lunch';
+
+export interface MealConfig {
+  slot_key: MealSlotKey;
+  label: string;
+  menu: string;
+  is_locked: boolean;
+  sort_order: number;
+}
+
+export interface MealRegistration {
+  user_key: string;
+  name: string;
+  phone_last4: string;
+  meals: Record<MealSlotKey, boolean>;
+  updated_at?: string;
+}
+
+export interface SeminarLocation {
+  id: number;
+  title: string;
+  address: string;
+  lat: number;
+  lng: number;
+  note?: string;
+}
+
+export interface SeminarSchedule {
+  id: number;
+  day_key: string;
+  time_range: string;
+  title: string;
+  location?: string;
+  speaker?: string;
+  sort_order: number;
+}

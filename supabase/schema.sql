@@ -1,0 +1,81 @@
+-- 1. 식사 신청 테이블 (개별 사용자 단위 UPSERT로 동시성 충돌 방지)
+CREATE TABLE IF NOT EXISTS meal_registrations (
+  user_key TEXT PRIMARY KEY, -- 예: '홍길동_1234'
+  name TEXT NOT NULL,
+  phone_last4 TEXT NOT NULL,
+  meals JSONB NOT NULL DEFAULT '{"24_dinner": false, "25_lunch": false, "25_dinner": false, "26_lunch": false, "26_dinner": false, "27_lunch": false}'::jsonb,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 2. 식사 메뉴 및 마감 설정 테이블
+CREATE TABLE IF NOT EXISTS meal_configs (
+  slot_key TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  menu TEXT NOT NULL DEFAULT '메뉴 준비중',
+  is_locked BOOLEAN NOT NULL DEFAULT FALSE,
+  sort_order INT NOT NULL
+);
+
+INSERT INTO meal_configs (slot_key, label, menu, is_locked, sort_order) VALUES
+  ('24_dinner', '2/24(수) 저녁식사', '한식 정식 (제육볶음 및 된장찌개)', FALSE, 1),
+  ('25_lunch',  '2/25(목) 점심식사', '소불고기 전골 백반', FALSE, 2),
+  ('25_dinner', '2/25(목) 저녁식사', '바비큐 특식 뷔페', FALSE, 3),
+  ('26_lunch',  '2/26(금) 점심식사', '황태해장국 & 고등어구이', FALSE, 4),
+  ('26_dinner', '2/26(금) 저녁식사', '닭갈비 철판볶음', FALSE, 5),
+  ('27_lunch',  '2/27(토) 점심식사', '산채비빔밥 & 수제 떡갈비', FALSE, 6)
+ON CONFLICT (slot_key) DO NOTHING;
+
+-- 3. 세미나 장소(내비게이션 연동용) 테이블
+CREATE TABLE IF NOT EXISTS seminar_locations (
+  id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  address TEXT NOT NULL,
+  lat DOUBLE PRECISION NOT NULL,
+  lng DOUBLE PRECISION NOT NULL,
+  note TEXT
+);
+
+INSERT INTO seminar_locations (id, title, address, lat, lng, note) VALUES
+  (1, '세미나 본관 (연수원)', '강원특별자치도 평창군 대관령면 올림픽로 715', 37.6599, 128.6705, '정문 주차장 이용 가능')
+ON CONFLICT (id) DO NOTHING;
+
+-- 4. 세미나 일정표 테이블
+CREATE TABLE IF NOT EXISTS seminar_schedules (
+  id SERIAL PRIMARY KEY,
+  day_key TEXT NOT NULL, -- '24', '25', '26', '27'
+  time_range TEXT NOT NULL,
+  title TEXT NOT NULL,
+  location TEXT,
+  speaker TEXT,
+  sort_order INT NOT NULL DEFAULT 0
+);
+
+INSERT INTO seminar_schedules (day_key, time_range, title, location, speaker, sort_order) VALUES
+  ('24', '14:00 - 15:00', '등록 및 숙소 배정', '본관 1층 로비', '운영팀', 1),
+  ('24', '15:00 - 17:30', '오프닝 및 기조강연', '대강당', '김대표', 2),
+  ('24', '18:00 - 19:30', '저녁식사 및 네트워킹', '식당동', '', 3),
+  ('25', '09:30 - 12:00', '오전 세션 I: 핵심 전략 워크숍', '대강당', '이본부장', 1),
+  ('25', '12:00 - 13:30', '점심식사', '식당동', '', 2),
+  ('25', '14:00 - 17:30', '분과별 토의 및 실습', '소회의실 A/B/C', '각 분과장', 3),
+  ('26', '09:30 - 12:00', '오전 세션 II: 사례 발표', '대강당', '박팀장', 1),
+  ('26', '12:00 - 13:30', '점심식사', '식당동', '', 2),
+  ('26', '14:00 - 17:00', '외부 현장 탐방', '집결지: 본관 앞', '안내팀', 3),
+  ('27', '09:30 - 11:30', '종합 정리 및 폐회식', '대강당', '전체', 1),
+  ('27', '12:00 - 13:30', '점심식사 후 해산', '식당동', '', 2);
+
+-- RLS(Row Level Security) 활성화 및 공개 읽기/쓰기 정책 (세미나 참가자 접근용)
+ALTER TABLE meal_registrations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE meal_configs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE seminar_locations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE seminar_schedules ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Public access meal_registrations" ON meal_registrations FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public access meal_configs" ON meal_configs FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public access seminar_locations" ON seminar_locations FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Public access seminar_schedules" ON seminar_schedules FOR ALL USING (true) WITH CHECK (true);
+
+-- Realtime 구독 활성화
+ALTER PUBLICATION supabase_realtime ADD TABLE meal_registrations;
+ALTER PUBLICATION supabase_realtime ADD TABLE meal_configs;
+ALTER PUBLICATION supabase_realtime ADD TABLE seminar_locations;
+ALTER PUBLICATION supabase_realtime ADD TABLE seminar_schedules;
