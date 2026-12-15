@@ -22,7 +22,6 @@ CREATE TABLE IF NOT EXISTS public.participants (
   seoul_to_jeju_schedule TEXT DEFAULT '',
   jeju_to_seoul_airline TEXT DEFAULT '',
   jeju_to_seoul_schedule TEXT DEFAULT '',
-  airport_transfer TEXT DEFAULT '',
   airport_arrival TEXT DEFAULT '',
   airport_departure TEXT DEFAULT '',
   accompanying_children TEXT DEFAULT '',
@@ -35,7 +34,6 @@ ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS seoul_to_jeju_airline T
 ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS seoul_to_jeju_schedule TEXT DEFAULT '';
 ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS jeju_to_seoul_airline TEXT DEFAULT '';
 ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS jeju_to_seoul_schedule TEXT DEFAULT '';
-ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS airport_transfer TEXT DEFAULT '';
 ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS accompanying_children TEXT DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS public.meal_registrations (

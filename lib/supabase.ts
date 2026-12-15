@@ -44,7 +44,6 @@ export interface Participant {
   seoul_to_jeju_schedule?: string;
   jeju_to_seoul_airline?: string;
   jeju_to_seoul_schedule?: string;
-  airport_transfer?: string;
   airport_arrival?: string;
   airport_departure?: string;
   accompanying_children?: string;
@@ -99,11 +98,23 @@ export const AIRLINE_OPTIONS = [
   '미정',
 ];
 
-export const AIRPORT_TRANSFER_OPTIONS = [
-  '픽업 필요',
-  '렌터카/자차',
-  '개별 이동',
-  '미정',
+export const FLIGHT_DATE_OPTIONS = [
+  '2/23(화)',
+  '2/24(수)',
+  '2/25(목)',
+  '2/26(금)',
+  '2/27(토)',
+  '2/28(일)',
+  '기타일정',
+];
+
+// 시간 드롭메뉴: 1 ~ 24
+export const HOUR_OPTIONS = Array.from({ length: 24 }, (_, i) => String(i + 1));
+
+// 분 드롭메뉴: 01 ~ 59, 00
+export const MINUTE_OPTIONS = [
+  ...Array.from({ length: 59 }, (_, i) => String(i + 1).padStart(2, '0')),
+  '00',
 ];
 
 export function parseMenuOptions(menuStr: string): string[] {

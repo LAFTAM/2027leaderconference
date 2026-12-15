@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plane, UserCheck, CheckCircle2, ClipboardList } from 'lucide-react';
+import { Plane, UserCheck, CheckCircle2, ClipboardList, ChevronDown } from 'lucide-react';
 import {
   supabase,
   AIRLINE_OPTIONS,
-  AIRPORT_TRANSFER_OPTIONS,
+  FLIGHT_DATE_OPTIONS,
+  HOUR_OPTIONS,
+  MINUTE_OPTIONS,
 } from '@/lib/supabase';
 
 interface FlightState {
@@ -14,11 +16,16 @@ interface FlightState {
   phone: string;
   seoul_to_jeju_airline: string;
   seoul_to_jeju_custom_airline: string;
-  seoul_to_jeju_schedule: string;
+  seoul_to_jeju_date: string;
+  seoul_to_jeju_flight_no: string;
+  seoul_to_jeju_hour: string;
+  seoul_to_jeju_minute: string;
   jeju_to_seoul_airline: string;
   jeju_to_seoul_custom_airline: string;
-  jeju_to_seoul_schedule: string;
-  airport_transfer: string;
+  jeju_to_seoul_date: string;
+  jeju_to_seoul_flight_no: string;
+  jeju_to_seoul_hour: string;
+  jeju_to_seoul_minute: string;
   accompanying_children: string;
   note: string;
 }
@@ -29,16 +36,62 @@ const EMPTY_FLIGHT: FlightState = {
   phone: '',
   seoul_to_jeju_airline: '대한항공',
   seoul_to_jeju_custom_airline: '',
-  seoul_to_jeju_schedule: '',
+  seoul_to_jeju_date: '2/24(수)',
+  seoul_to_jeju_flight_no: '',
+  seoul_to_jeju_hour: '9',
+  seoul_to_jeju_minute: '00',
   jeju_to_seoul_airline: '대한항공',
   jeju_to_seoul_custom_airline: '',
-  jeju_to_seoul_schedule: '',
-  airport_transfer: '픽업 필요',
+  jeju_to_seoul_date: '2/27(토)',
+  jeju_to_seoul_flight_no: '',
+  jeju_to_seoul_hour: '17',
+  jeju_to_seoul_minute: '00',
   accompanying_children: '',
   note: '',
 };
 
 const KNOWN_AIRLINES = AIRLINE_OPTIONS.filter((a) => a !== '기타/직접입력');
+
+// 저장된 문자열("2/24(수) KE1205 08:30" 등)을 드롭다운 필드로 복원
+function parseSavedFlightSchedule(
+  raw: string,
+  defaultDate: string,
+  defaultHour: string,
+  defaultMinute: string
+) {
+  let date = defaultDate;
+  let flightNo = '';
+  let hour = defaultHour;
+  let minute = defaultMinute;
+
+  if (!raw) return { date, flightNo, hour, minute };
+
+  for (const d of FLIGHT_DATE_OPTIONS) {
+    if (raw.includes(d)) {
+      date = d;
+      break;
+    }
+  }
+
+  const timeMatch = raw.match(/(\d{1,2}):(\d{2})/);
+  if (timeMatch) {
+    const parsedH = String(parseInt(timeMatch[1], 10));
+    if (HOUR_OPTIONS.includes(parsedH)) hour = parsedH;
+    if (MINUTE_OPTIONS.includes(timeMatch[2])) minute = timeMatch[2];
+  }
+
+  const cleaned = raw
+    .replace(date, '')
+    .replace(/(\d{1,2}):(\d{2})/, '')
+    .replace(/[()]/g, '')
+    .trim();
+
+  if (cleaned) {
+    flightNo = cleaned;
+  }
+
+  return { date, flightNo, hour, minute };
+}
 
 export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
   const [name, setName] = useState('');
@@ -61,6 +114,19 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
       return custom.trim() || '기타';
     }
     return selected;
+  };
+
+  const formatScheduleString = (
+    airline: string,
+    date: string,
+    flightNo: string,
+    hour: string,
+    minute: string
+  ) => {
+    if (airline === '미정') return '미정';
+    const hh = hour.padStart(2, '0');
+    const fn = flightNo.trim() ? ` ${flightNo.trim().toUpperCase()}` : '';
+    return `${date}${fn} ${hh}:${minute}`;
   };
 
   const handleVerify = async (e: React.FormEvent) => {
@@ -93,9 +159,21 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
       if (data) {
         const s2jRaw = data.seoul_to_jeju_airline || '대한항공';
         const s2jIsKnown = KNOWN_AIRLINES.includes(s2jRaw);
+        const s2jParsed = parseSavedFlightSchedule(
+          data.seoul_to_jeju_schedule || data.airport_arrival || '',
+          '2/24(수)',
+          '9',
+          '00'
+        );
 
         const j2sRaw = data.jeju_to_seoul_airline || '대한항공';
         const j2sIsKnown = KNOWN_AIRLINES.includes(j2sRaw);
+        const j2sParsed = parseSavedFlightSchedule(
+          data.jeju_to_seoul_schedule || data.airport_departure || '',
+          '2/27(토)',
+          '17',
+          '00'
+        );
 
         const loaded: FlightState = {
           cell_corps: data.cell_corps || '',
@@ -103,11 +181,16 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
           phone: data.phone || `010-____-${phoneLast4.trim()}`,
           seoul_to_jeju_airline: s2jIsKnown ? s2jRaw : '기타/직접입력',
           seoul_to_jeju_custom_airline: s2jIsKnown ? '' : s2jRaw,
-          seoul_to_jeju_schedule: data.seoul_to_jeju_schedule || data.airport_arrival || '',
+          seoul_to_jeju_date: s2jParsed.date,
+          seoul_to_jeju_flight_no: s2jParsed.flightNo,
+          seoul_to_jeju_hour: s2jParsed.hour,
+          seoul_to_jeju_minute: s2jParsed.minute,
           jeju_to_seoul_airline: j2sIsKnown ? j2sRaw : '기타/직접입력',
           jeju_to_seoul_custom_airline: j2sIsKnown ? '' : j2sRaw,
-          jeju_to_seoul_schedule: data.jeju_to_seoul_schedule || data.airport_departure || '',
-          airport_transfer: data.airport_transfer || '픽업 필요',
+          jeju_to_seoul_date: j2sParsed.date,
+          jeju_to_seoul_flight_no: j2sParsed.flightNo,
+          jeju_to_seoul_hour: j2sParsed.hour,
+          jeju_to_seoul_minute: j2sParsed.minute,
           accompanying_children: data.accompanying_children || '',
           note: data.note || '',
         };
@@ -131,7 +214,7 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
         setIsSubmitted(false);
         setStatusMsg({
           type: 'ok',
-          text: `${name.trim()}님 본인확인 완료 — 서울↔제주 항공편 스케줄 및 항공사를 작성 후 저장하세요.`,
+          text: `${name.trim()}님 본인확인 완료 — 서울↔제주 항공사, 편명번호 및 시간·분을 선택 후 저장하세요.`,
         });
       }
 
@@ -155,13 +238,21 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
       formData.jeju_to_seoul_custom_airline
     );
 
-    if (!formData.seoul_to_jeju_schedule.trim() || !formData.jeju_to_seoul_schedule.trim()) {
-      setStatusMsg({
-        type: 'err',
-        text: '서울→제주 및 제주→서울 항공편 스케줄(날짜·출발/도착 시각)을 입력해주세요.',
-      });
-      return;
-    }
+    const s2jScheduleStr = formatScheduleString(
+      s2jAirline,
+      formData.seoul_to_jeju_date,
+      formData.seoul_to_jeju_flight_no,
+      formData.seoul_to_jeju_hour,
+      formData.seoul_to_jeju_minute
+    );
+
+    const j2sScheduleStr = formatScheduleString(
+      j2sAirline,
+      formData.jeju_to_seoul_date,
+      formData.jeju_to_seoul_flight_no,
+      formData.jeju_to_seoul_hour,
+      formData.jeju_to_seoul_minute
+    );
 
     setSaving(true);
     setStatusMsg(null);
@@ -177,12 +268,11 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
       phone: cleanPhone,
       phone_last4: phoneLast4.trim(),
       seoul_to_jeju_airline: s2jAirline,
-      seoul_to_jeju_schedule: formData.seoul_to_jeju_schedule.trim(),
+      seoul_to_jeju_schedule: s2jScheduleStr,
       jeju_to_seoul_airline: j2sAirline,
-      jeju_to_seoul_schedule: formData.jeju_to_seoul_schedule.trim(),
-      airport_transfer: formData.airport_transfer,
-      airport_arrival: `${s2jAirline} ${formData.seoul_to_jeju_schedule.trim()}`,
-      airport_departure: `${j2sAirline} ${formData.jeju_to_seoul_schedule.trim()}`,
+      jeju_to_seoul_schedule: j2sScheduleStr,
+      airport_arrival: `${s2jAirline} ${s2jScheduleStr}`,
+      airport_departure: `${j2sAirline} ${j2sScheduleStr}`,
       accompanying_children: formData.accompanying_children.trim(),
       note: formData.note.trim(),
       updated_at: nowIso,
@@ -270,7 +360,7 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
         </div>
       )}
 
-      {/* 2. 서울-제주 / 제주-서울 항공편 체크 작성 폼 */}
+      {/* 2. 제주도 항공편 스케줄 및 항공사 입력 (드롭메뉴) */}
       <form
         onSubmit={handleSaveFlight}
         className={`border border-[#E5E4DF] bg-white p-5 sm:p-6 space-y-5 transition ${
@@ -284,10 +374,10 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
               제주도 항공편 스케줄 및 항공사 입력
             </h3>
           </div>
-          <span className="text-[11px] text-[#767570]">24시간제 · 편명 권장</span>
+          <span className="text-[11px] text-[#767570]">드롭메뉴 선택</span>
         </div>
 
-        {/* 기본 소속/연락처/동반자녀 */}
+        {/* 기본 소속/연락처 */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs text-[#6E6D68] mb-1">소속 셀군단</label>
@@ -330,36 +420,41 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
           </div>
         </div>
 
-        {/* 서울 → 제주 구간 */}
+        {/* 서울 → 제주 (입도 항공편) */}
         <div className="p-4 bg-[#FAF9F6] border border-[#E5E4DF] space-y-3">
           <div className="text-xs font-semibold tracking-wide text-[#111111]">
             서울 → 제주 (입도 항공편)
           </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            {/* 항공사 드롭메뉴 */}
             <div className="sm:col-span-4">
-              <label className="block text-[11px] text-[#6E6D68] mb-1">항공사 선택</label>
-              <select
-                value={formData.seoul_to_jeju_airline}
-                onChange={(e) => {
-                  setFormData({ ...formData, seoul_to_jeju_airline: e.target.value });
-                  setIsSubmitted(false);
-                }}
-                className="w-full px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
-              >
-                {AIRLINE_OPTIONS.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
+              <label className="block text-[11px] text-[#6E6D68] mb-1">항공사</label>
+              <div className="relative">
+                <select
+                  value={formData.seoul_to_jeju_airline}
+                  onChange={(e) => {
+                    setFormData({ ...formData, seoul_to_jeju_airline: e.target.value });
+                    setIsSubmitted(false);
+                  }}
+                  className="w-full appearance-none pl-3 pr-8 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
+                >
+                  {AIRLINE_OPTIONS.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#6E6D68] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
             </div>
 
-            {formData.seoul_to_jeju_airline === '기타/직접입력' ? (
-              <div className="sm:col-span-3">
+            {formData.seoul_to_jeju_airline === '기타/직접입력' && (
+              <div className="sm:col-span-4">
                 <label className="block text-[11px] text-[#6E6D68] mb-1">항공사 직접입력</label>
                 <input
                   type="text"
-                  placeholder="항공사명"
+                  placeholder="항공사명 입력"
                   value={formData.seoul_to_jeju_custom_airline}
                   onChange={(e) => {
                     setFormData({ ...formData, seoul_to_jeju_custom_airline: e.target.value });
@@ -368,60 +463,130 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
                   className="w-full px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
                 />
               </div>
-            ) : null}
+            )}
 
+            {/* 날짜 드롭메뉴 */}
+            <div className="sm:col-span-4">
+              <label className="block text-[11px] text-[#6E6D68] mb-1">탑승 날짜</label>
+              <div className="relative">
+                <select
+                  value={formData.seoul_to_jeju_date}
+                  onChange={(e) => {
+                    setFormData({ ...formData, seoul_to_jeju_date: e.target.value });
+                    setIsSubmitted(false);
+                  }}
+                  className="w-full appearance-none pl-3 pr-8 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
+                >
+                  {FLIGHT_DATE_OPTIONS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#6E6D68] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+
+            {/* 편명번호 */}
             <div
               className={
-                formData.seoul_to_jeju_airline === '기타/직접입력' ? 'sm:col-span-5' : 'sm:col-span-8'
+                formData.seoul_to_jeju_airline === '기타/직접입력' ? 'sm:col-span-4' : 'sm:col-span-4'
               }
             >
-              <label className="block text-[11px] text-[#6E6D68] mb-1">
-                날짜 · 출발/도착 시각 · 편명
-              </label>
+              <label className="block text-[11px] text-[#6E6D68] mb-1">편명번호</label>
               <input
                 type="text"
-                placeholder="예: 2/24 08:30 출발 / 09:45 도착 (KE1205)"
-                value={formData.seoul_to_jeju_schedule}
+                placeholder="예: KE1205"
+                value={formData.seoul_to_jeju_flight_no}
                 onChange={(e) => {
-                  setFormData({ ...formData, seoul_to_jeju_schedule: e.target.value });
+                  setFormData({ ...formData, seoul_to_jeju_flight_no: e.target.value });
                   setIsSubmitted(false);
                 }}
-                className="w-full px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
+                className="w-full px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none uppercase"
               />
+            </div>
+
+            {/* 시간(1~24) 드롭메뉴 */}
+            <div className="sm:col-span-4">
+              <label className="block text-[11px] text-[#6E6D68] mb-1">출발 시간 (1~24시)</label>
+              <div className="relative">
+                <select
+                  value={formData.seoul_to_jeju_hour}
+                  onChange={(e) => {
+                    setFormData({ ...formData, seoul_to_jeju_hour: e.target.value });
+                    setIsSubmitted(false);
+                  }}
+                  className="w-full appearance-none pl-3 pr-8 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none tabular-nums"
+                >
+                  {HOUR_OPTIONS.map((h) => (
+                    <option key={h} value={h}>
+                      {h}시
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#6E6D68] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+
+            {/* 분(01~00) 드롭메뉴 */}
+            <div className="sm:col-span-4">
+              <label className="block text-[11px] text-[#6E6D68] mb-1">출발 분 (01~00분)</label>
+              <div className="relative">
+                <select
+                  value={formData.seoul_to_jeju_minute}
+                  onChange={(e) => {
+                    setFormData({ ...formData, seoul_to_jeju_minute: e.target.value });
+                    setIsSubmitted(false);
+                  }}
+                  className="w-full appearance-none pl-3 pr-8 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none tabular-nums"
+                >
+                  {MINUTE_OPTIONS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}분
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#6E6D68] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
             </div>
           </div>
         </div>
 
-        {/* 제주 → 서울 구간 */}
+        {/* 제주 → 서울 (출도 항공편) */}
         <div className="p-4 bg-[#FAF9F6] border border-[#E5E4DF] space-y-3">
           <div className="text-xs font-semibold tracking-wide text-[#111111]">
             제주 → 서울 (출도 항공편)
           </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            {/* 항공사 드롭메뉴 */}
             <div className="sm:col-span-4">
-              <label className="block text-[11px] text-[#6E6D68] mb-1">항공사 선택</label>
-              <select
-                value={formData.jeju_to_seoul_airline}
-                onChange={(e) => {
-                  setFormData({ ...formData, jeju_to_seoul_airline: e.target.value });
-                  setIsSubmitted(false);
-                }}
-                className="w-full px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
-              >
-                {AIRLINE_OPTIONS.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
+              <label className="block text-[11px] text-[#6E6D68] mb-1">항공사</label>
+              <div className="relative">
+                <select
+                  value={formData.jeju_to_seoul_airline}
+                  onChange={(e) => {
+                    setFormData({ ...formData, jeju_to_seoul_airline: e.target.value });
+                    setIsSubmitted(false);
+                  }}
+                  className="w-full appearance-none pl-3 pr-8 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
+                >
+                  {AIRLINE_OPTIONS.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#6E6D68] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
             </div>
 
-            {formData.jeju_to_seoul_airline === '기타/직접입력' ? (
-              <div className="sm:col-span-3">
+            {formData.jeju_to_seoul_airline === '기타/직접입력' && (
+              <div className="sm:col-span-4">
                 <label className="block text-[11px] text-[#6E6D68] mb-1">항공사 직접입력</label>
                 <input
                   type="text"
-                  placeholder="항공사명"
+                  placeholder="항공사명 입력"
                   value={formData.jeju_to_seoul_custom_airline}
                   onChange={(e) => {
                     setFormData({ ...formData, jeju_to_seoul_custom_airline: e.target.value });
@@ -430,49 +595,93 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
                   className="w-full px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
                 />
               </div>
-            ) : null}
+            )}
 
-            <div
-              className={
-                formData.jeju_to_seoul_airline === '기타/직접입력' ? 'sm:col-span-5' : 'sm:col-span-8'
-              }
-            >
-              <label className="block text-[11px] text-[#6E6D68] mb-1">
-                날짜 · 출발/도착 시각 · 편명
-              </label>
+            {/* 날짜 드롭메뉴 */}
+            <div className="sm:col-span-4">
+              <label className="block text-[11px] text-[#6E6D68] mb-1">탑승 날짜</label>
+              <div className="relative">
+                <select
+                  value={formData.jeju_to_seoul_date}
+                  onChange={(e) => {
+                    setFormData({ ...formData, jeju_to_seoul_date: e.target.value });
+                    setIsSubmitted(false);
+                  }}
+                  className="w-full appearance-none pl-3 pr-8 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
+                >
+                  {FLIGHT_DATE_OPTIONS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#6E6D68] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+
+            {/* 편명번호 */}
+            <div className="sm:col-span-4">
+              <label className="block text-[11px] text-[#6E6D68] mb-1">편명번호</label>
               <input
                 type="text"
-                placeholder="예: 2/27 16:40 출발 / 17:55 도착 (KE1214)"
-                value={formData.jeju_to_seoul_schedule}
+                placeholder="예: KE1214"
+                value={formData.jeju_to_seoul_flight_no}
                 onChange={(e) => {
-                  setFormData({ ...formData, jeju_to_seoul_schedule: e.target.value });
+                  setFormData({ ...formData, jeju_to_seoul_flight_no: e.target.value });
                   setIsSubmitted(false);
                 }}
-                className="w-full px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
+                className="w-full px-3 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none uppercase"
               />
+            </div>
+
+            {/* 시간(1~24) 드롭메뉴 */}
+            <div className="sm:col-span-4">
+              <label className="block text-[11px] text-[#6E6D68] mb-1">출발 시간 (1~24시)</label>
+              <div className="relative">
+                <select
+                  value={formData.jeju_to_seoul_hour}
+                  onChange={(e) => {
+                    setFormData({ ...formData, jeju_to_seoul_hour: e.target.value });
+                    setIsSubmitted(false);
+                  }}
+                  className="w-full appearance-none pl-3 pr-8 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none tabular-nums"
+                >
+                  {HOUR_OPTIONS.map((h) => (
+                    <option key={h} value={h}>
+                      {h}시
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#6E6D68] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
+            </div>
+
+            {/* 분(01~00) 드롭메뉴 */}
+            <div className="sm:col-span-4">
+              <label className="block text-[11px] text-[#6E6D68] mb-1">출발 분 (01~00분)</label>
+              <div className="relative">
+                <select
+                  value={formData.jeju_to_seoul_minute}
+                  onChange={(e) => {
+                    setFormData({ ...formData, jeju_to_seoul_minute: e.target.value });
+                    setIsSubmitted(false);
+                  }}
+                  className="w-full appearance-none pl-3 pr-8 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none tabular-nums"
+                >
+                  {MINUTE_OPTIONS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}분
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#6E6D68] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+              </div>
             </div>
           </div>
         </div>
 
-        {/* 공항 이동 / 동반 자녀 / 비고 */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label className="block text-xs text-[#6E6D68] mb-1">제주공항 이동 방식</label>
-            <select
-              value={formData.airport_transfer}
-              onChange={(e) => {
-                setFormData({ ...formData, airport_transfer: e.target.value });
-                setIsSubmitted(false);
-              }}
-              className="w-full px-3 py-2 border border-[#DCDAD4] text-sm bg-[#FAF9F6] focus:bg-white focus:border-[#111111] focus:outline-none"
-            >
-              {AIRPORT_TRANSFER_OPTIONS.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
+        {/* 동반 자녀 / 비고 (제주공항 이동방식 삭제됨) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs text-[#6E6D68] mb-1">동반 자녀</label>
             <input
@@ -540,22 +749,38 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
               <strong className="text-sm text-[#111111]">
                 [{resolveAirline(savedSummary.seoul_to_jeju_airline, savedSummary.seoul_to_jeju_custom_airline)}]
               </strong>{' '}
-              <span className="text-[#3D3C38]">{savedSummary.seoul_to_jeju_schedule || '-'}</span>
+              <span className="text-[#3D3C38]">
+                {formatScheduleString(
+                  resolveAirline(savedSummary.seoul_to_jeju_airline, savedSummary.seoul_to_jeju_custom_airline),
+                  savedSummary.seoul_to_jeju_date,
+                  savedSummary.seoul_to_jeju_flight_no,
+                  savedSummary.seoul_to_jeju_hour,
+                  savedSummary.seoul_to_jeju_minute
+                )}
+              </span>
             </div>
             <div>
               <span className="text-[#767570] block mb-0.5">제주 → 서울 (출도)</span>
               <strong className="text-sm text-[#111111]">
                 [{resolveAirline(savedSummary.jeju_to_seoul_airline, savedSummary.jeju_to_seoul_custom_airline)}]
               </strong>{' '}
-              <span className="text-[#3D3C38]">{savedSummary.jeju_to_seoul_schedule || '-'}</span>
-            </div>
-            <div>
-              <span className="text-[#767570]">공항 이동: </span>
-              <strong className="text-[#111111]">{savedSummary.airport_transfer}</strong>
+              <span className="text-[#3D3C38]">
+                {formatScheduleString(
+                  resolveAirline(savedSummary.jeju_to_seoul_airline, savedSummary.jeju_to_seoul_custom_airline),
+                  savedSummary.jeju_to_seoul_date,
+                  savedSummary.jeju_to_seoul_flight_no,
+                  savedSummary.jeju_to_seoul_hour,
+                  savedSummary.jeju_to_seoul_minute
+                )}
+              </span>
             </div>
             <div>
               <span className="text-[#767570]">동반 자녀: </span>
               <strong className="text-[#111111]">{savedSummary.accompanying_children || '없음'}</strong>
+            </div>
+            <div>
+              <span className="text-[#767570]">비고: </span>
+              <strong className="text-[#111111]">{savedSummary.note || '-'}</strong>
             </div>
           </div>
         </div>

@@ -239,7 +239,6 @@ export default function AdminPage() {
         '서울→제주 출발·도착': '2/24 08:30 출발 / 09:45 도착 (KE1205)',
         '제주→서울 항공사': '대한항공',
         '제주→서울 출발·도착': '2/27 16:40 출발 / 17:55 도착 (KE1214)',
-        '공항 이동': '픽업 필요',
         '동반 자녀': '1명 (아들 7세)',
         비고: '선발대 이동',
       },
@@ -252,7 +251,6 @@ export default function AdminPage() {
         '서울→제주 출발·도착': '2/24 09:20 출발 / 10:35 도착 (LJ305)',
         '제주→서울 항공사': '진에어',
         '제주→서울 출발·도착': '2/27 17:20 출발 / 18:35 도착 (LJ318)',
-        '공항 이동': '렌터카/자차',
         '동반 자녀': '없음',
         비고: '',
       },
@@ -261,7 +259,6 @@ export default function AdminPage() {
     const ws = XLSX.utils.json_to_sheet(sampleData);
     ws['!cols'] = [
       { wch: 12 },
-      { wch: 14 },
       { wch: 16 },
       { wch: 18 },
       { wch: 16 },
@@ -318,7 +315,6 @@ export default function AdminPage() {
           seoul_to_jeju_schedule: s2jSched,
           jeju_to_seoul_airline: j2sAirline,
           jeju_to_seoul_schedule: j2sSched,
-          airport_transfer: String(row['공항 이동'] || '').trim(),
           airport_arrival: [s2jAirline, s2jSched].filter(Boolean).join(' '),
           airport_departure: [j2sAirline, j2sSched].filter(Boolean).join(' '),
           accompanying_children: String(row['동반 자녀'] || row['동반자녀'] || '').trim(),
@@ -641,7 +637,6 @@ export default function AdminPage() {
       '서울→제주 출발·도착': p.seoul_to_jeju_schedule || p.airport_arrival || '',
       '제주→서울 항공사': p.jeju_to_seoul_airline || '',
       '제주→서울 출발·도착': p.jeju_to_seoul_schedule || p.airport_departure || '',
-      '공항 이동': p.airport_transfer || '',
       '동반 자녀': p.accompanying_children || '',
       비고: p.note || '',
     }));
@@ -673,7 +668,6 @@ export default function AdminPage() {
         '서울→제주 출발·도착': p?.seoul_to_jeju_schedule || p?.airport_arrival || '',
         '제주→서울 항공사': p?.jeju_to_seoul_airline || '',
         '제주→서울 출발·도착': p?.jeju_to_seoul_schedule || p?.airport_departure || '',
-        '공항 이동': p?.airport_transfer || '',
         '동반 자녀': p?.accompanying_children || '',
         비고: p?.note || '',
       };
@@ -927,7 +921,6 @@ export default function AdminPage() {
                         <th className="p-2.5">서울→제주 스케줄</th>
                         <th className="p-2.5">제주→서울 항공사</th>
                         <th className="p-2.5">제주→서울 스케줄</th>
-                        <th className="p-2.5">공항 이동</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EFECE6]">
@@ -939,7 +932,6 @@ export default function AdminPage() {
                           <td className="p-2.5">{p.seoul_to_jeju_schedule || p.airport_arrival || '-'}</td>
                           <td className="p-2.5 font-medium text-[#111111]">{p.jeju_to_seoul_airline || '-'}</td>
                           <td className="p-2.5">{p.jeju_to_seoul_schedule || p.airport_departure || '-'}</td>
-                          <td className="p-2.5">{p.airport_transfer || '-'}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -973,7 +965,7 @@ export default function AdminPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAF9F6] p-4 border border-[#E5E4DF]">
                 <div className="text-xs text-[#6E6D68] space-y-1">
                   <div className="font-medium text-[#111111] text-sm">
-                    컬럼 형식: 이름 / 소속 셀군단 / 소속셀 / 연락처 / 서울→제주 항공사 / 서울→제주 출발·도착 / 제주→서울 항공사 / 제주→서울 출발·도착 / 공항 이동 / 동반 자녀 / 비고
+                    컬럼 형식: 이름 / 소속 셀군단 / 소속셀 / 연락처 / 서울→제주 항공사 / 서울→제주 출발·도착 / 제주→서울 항공사 / 제주→서울 출발·도착 / 동반 자녀 / 비고
                   </div>
                   <p>샘플 양식을 다운로드해 작성한 뒤 업로드하면 미신청자 대조와 자동 연동됩니다.</p>
                 </div>
