@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  Plane,
   Utensils,
   Navigation,
   Calendar,
@@ -19,18 +20,20 @@ import {
   SeminarSchedule,
   SeminarSettings,
 } from '@/lib/supabase';
+import FlightForm from '@/components/FlightForm';
 import ScheduleSection from '@/components/ScheduleSection';
 import MealForm from '@/components/MealForm';
 import NaviButtons from '@/components/NaviButtons';
 
-type TabFilter = 'schedule' | 'meal' | 'navi';
+// 메뉴 순서: 항공편 체크 작성 / 일정표 / 식사 신청 / 길안내
+type TabFilter = 'flight' | 'schedule' | 'meal' | 'navi';
 
 export default function HomePage() {
   const [settings, setSettings] = useState<SeminarSettings>({
     id: 1,
-    badge_text: '2026. 02. 24(수) — 02. 27(토)',
+    badge_text: '2026. 02. 24(수) — 02. 27(토) · JEJU',
     main_title: '2027 리더 컨퍼런스',
-    sub_title: '일정 확인 · 식사 신청 · 길안내 내비게이션 연결',
+    sub_title: '항공편 체크 · 일정표 · 식사 신청 · 길안내',
     admin_pin: '1234',
   });
   const [mealConfigs, setMealConfigs] = useState<MealConfig[]>([]);
@@ -41,7 +44,7 @@ export default function HomePage() {
   const [syncStatus, setSyncStatus] = useState<'checking' | 'ok' | 'error'>('checking');
   const [lastSyncedAt, setLastSyncedAt] = useState<string>('');
 
-  const [activeTab, setActiveTab] = useState<TabFilter>('schedule');
+  const [activeTab, setActiveTab] = useState<TabFilter>('flight');
   const [appLauncherOpen, setAppLauncherOpen] = useState(false);
 
   const selectMenuFromLauncher = (tab: TabFilter) => {
@@ -158,6 +161,14 @@ export default function HomePage() {
                 <div className="py-1 space-y-0.5">
                   <button
                     type="button"
+                    onClick={() => selectMenuFromLauncher('flight')}
+                    className="w-full px-3 py-2 text-left text-xs text-[#111111] hover:bg-[#FAF9F6] flex items-center gap-2.5"
+                  >
+                    <Plane className="w-3.5 h-3.5 text-[#55544F]" />
+                    <span>항공편 체크 작성</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => selectMenuFromLauncher('schedule')}
                     className="w-full px-3 py-2 text-left text-xs text-[#111111] hover:bg-[#FAF9F6] flex items-center gap-2.5"
                   >
@@ -216,8 +227,22 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* 메뉴 순서: 항공편 체크 작성 / 일정표 / 식사 신청 / 길안내 */}
       <nav className="border-b border-[#E5E4DF] bg-white">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 flex items-center gap-7 overflow-x-auto text-xs sm:text-sm">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 flex items-center gap-6 overflow-x-auto text-xs sm:text-sm">
+          <button
+            type="button"
+            onClick={() => setActiveTab('flight')}
+            className={`py-4 border-b-2 whitespace-nowrap flex items-center gap-2 transition ${
+              activeTab === 'flight'
+                ? 'border-[#111111] text-[#111111] font-medium'
+                : 'border-transparent text-[#767570] hover:text-[#111111]'
+            }`}
+          >
+            <Plane className="w-4 h-4" />
+            <span>항공편 체크 작성</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('schedule')}
@@ -267,6 +292,20 @@ export default function HomePage() {
               Supabase SQL Editor에서 테이블 생성 쿼리를 실행했는지 확인한 후 상단 SYNC 버튼을 눌러주세요.
             </p>
           </div>
+        )}
+
+        {activeTab === 'flight' && (
+          <section>
+            <div className="mb-5">
+              <span className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase">
+                JEJU FLIGHT CHECK
+              </span>
+              <h2 className="text-xl font-normal tracking-editorial text-[#111111] mt-1">
+                항공편 체크 작성 (서울 ↔ 제주)
+              </h2>
+            </div>
+            <FlightForm onSaved={fetchAll} />
+          </section>
         )}
 
         {activeTab === 'schedule' && (

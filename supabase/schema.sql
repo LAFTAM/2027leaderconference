@@ -2,13 +2,13 @@ CREATE TABLE IF NOT EXISTS public.seminar_settings (
   id INT PRIMARY KEY DEFAULT 1,
   badge_text TEXT NOT NULL DEFAULT '2026. 02. 24(수) — 02. 27(토)',
   main_title TEXT NOT NULL DEFAULT '2027 리더 컨퍼런스',
-  sub_title TEXT NOT NULL DEFAULT '일정 확인 · 식사 신청 · 길안내 내비게이션 연결',
+  sub_title TEXT NOT NULL DEFAULT '항공편 체크 · 일정표 · 식사 신청 · 길안내',
   admin_pin TEXT NOT NULL DEFAULT '1234',
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 INSERT INTO public.seminar_settings (id, badge_text, main_title, sub_title, admin_pin)
-VALUES (1, '2026. 02. 24(수) — 02. 27(토)', '2027 리더 컨퍼런스', '일정 확인 · 식사 신청 · 길안내 내비게이션 연결', '1234')
+VALUES (1, '2026. 02. 24(수) — 02. 27(토)', '2027 리더 컨퍼런스', '항공편 체크 · 일정표 · 식사 신청 · 길안내', '1234')
 ON CONFLICT (id) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS public.participants (
@@ -18,6 +18,11 @@ CREATE TABLE IF NOT EXISTS public.participants (
   cell_group TEXT DEFAULT '',
   phone TEXT NOT NULL,
   phone_last4 TEXT NOT NULL,
+  seoul_to_jeju_airline TEXT DEFAULT '',
+  seoul_to_jeju_schedule TEXT DEFAULT '',
+  jeju_to_seoul_airline TEXT DEFAULT '',
+  jeju_to_seoul_schedule TEXT DEFAULT '',
+  airport_transfer TEXT DEFAULT '',
   airport_arrival TEXT DEFAULT '',
   airport_departure TEXT DEFAULT '',
   accompanying_children TEXT DEFAULT '',
@@ -26,6 +31,11 @@ CREATE TABLE IF NOT EXISTS public.participants (
 );
 
 ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS cell_corps TEXT DEFAULT '';
+ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS seoul_to_jeju_airline TEXT DEFAULT '';
+ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS seoul_to_jeju_schedule TEXT DEFAULT '';
+ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS jeju_to_seoul_airline TEXT DEFAULT '';
+ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS jeju_to_seoul_schedule TEXT DEFAULT '';
+ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS airport_transfer TEXT DEFAULT '';
 ALTER TABLE public.participants ADD COLUMN IF NOT EXISTS accompanying_children TEXT DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS public.meal_registrations (
@@ -63,7 +73,7 @@ CREATE TABLE IF NOT EXISTS public.seminar_locations (
 );
 
 INSERT INTO public.seminar_locations (id, title, address, lat, lng, note) VALUES
-  (1, '세미나 본관 (연수원)', '강원특별자치도 평창군 대관령면 올림픽로 715', 37.6599, 128.6705, '정문 주차장 이용 가능')
+  (1, '제주 세미나 본관', '제주특별자치도 제주시 첨단로 242', 33.4507, 126.5706, '제주공항 차량 약 25분 소요')
 ON CONFLICT (id) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS public.seminar_schedules (
@@ -77,7 +87,7 @@ CREATE TABLE IF NOT EXISTS public.seminar_schedules (
 );
 
 INSERT INTO public.seminar_schedules (day_key, time_range, title, location, speaker, sort_order) VALUES
-  ('24', '14:00 - 15:00', '등록 및 숙소 배정', '본관 1층 로비', '운영팀', 1),
+  ('24', '14:00 - 15:00', '제주 도착 및 숙소 배정', '본관 1층 로비', '운영팀', 1),
   ('24', '15:00 - 17:30', '오프닝 및 기조강연', '대강당', '김대표', 2),
   ('24', '18:00 - 19:30', '저녁식사 및 네트워킹', '식당동', '', 3),
   ('25', '09:30 - 12:00', '오전 세션 I: 핵심 전략 워크숍', '대강당', '이본부장', 1),
@@ -85,9 +95,9 @@ INSERT INTO public.seminar_schedules (day_key, time_range, title, location, spea
   ('25', '14:00 - 17:30', '분과별 토의 및 실습', '소회의실 A/B/C', '각 분과장', 3),
   ('26', '09:30 - 12:00', '오전 세션 II: 사례 발표', '대강당', '박팀장', 1),
   ('26', '12:00 - 13:30', '점심식사', '식당동', '', 2),
-  ('26', '14:00 - 17:00', '외부 현장 탐방', '집결지: 본관 앞', '안내팀', 3),
+  ('26', '14:00 - 17:00', '제주 현장 탐방', '집결지: 본관 앞', '안내팀', 3),
   ('27', '09:30 - 11:30', '종합 정리 및 폐회식', '대강당', '전체', 1),
-  ('27', '12:00 - 13:30', '점심식사 후 해산', '식당동', '', 2);
+  ('27', '12:00 - 13:30', '점심식사 후 공항 이동', '식당동', '', 2);
 
 ALTER TABLE public.seminar_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.participants ENABLE ROW LEVEL SECURITY;

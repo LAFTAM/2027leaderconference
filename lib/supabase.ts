@@ -40,6 +40,11 @@ export interface Participant {
   cell_group?: string;
   phone: string;
   phone_last4: string;
+  seoul_to_jeju_airline?: string;
+  seoul_to_jeju_schedule?: string;
+  jeju_to_seoul_airline?: string;
+  jeju_to_seoul_schedule?: string;
+  airport_transfer?: string;
   airport_arrival?: string;
   airport_departure?: string;
   accompanying_children?: string;
@@ -81,6 +86,25 @@ export interface SeminarSchedule {
   speaker?: string;
   sort_order: number;
 }
+
+export const AIRLINE_OPTIONS = [
+  '대한항공',
+  '아시아나항공',
+  '진에어',
+  '제주항공',
+  '티웨이항공',
+  '에어서울',
+  '이스타항공',
+  '기타/직접입력',
+  '미정',
+];
+
+export const AIRPORT_TRANSFER_OPTIONS = [
+  '픽업 필요',
+  '렌터카/자차',
+  '개별 이동',
+  '미정',
+];
 
 export function parseMenuOptions(menuStr: string): string[] {
   if (!menuStr) return [];

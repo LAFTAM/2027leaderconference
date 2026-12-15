@@ -13,6 +13,10 @@ import {
 interface ParticipantMeta {
   cell_corps?: string;
   cell_group?: string;
+  seoul_to_jeju_airline?: string;
+  seoul_to_jeju_schedule?: string;
+  jeju_to_seoul_airline?: string;
+  jeju_to_seoul_schedule?: string;
   accompanying_children?: string;
   note?: string;
 }
@@ -70,7 +74,9 @@ export default function MealForm({
         supabase.from('meal_registrations').select('*').eq('user_key', userKey).maybeSingle(),
         supabase
           .from('participants')
-          .select('cell_corps, cell_group, accompanying_children, note')
+          .select(
+            'cell_corps, cell_group, seoul_to_jeju_airline, seoul_to_jeju_schedule, jeju_to_seoul_airline, jeju_to_seoul_schedule, accompanying_children, note'
+          )
           .eq('user_key', userKey)
           .maybeSingle(),
       ]);
@@ -109,7 +115,7 @@ export default function MealForm({
         );
         setStatusMsg({
           type: 'ok',
-          text: `${name.trim()}님${affiliationText ? ` (${affiliationText})` : ''} 본인확인 완료 — 기존 신청 내역을 불러왔습니다.`,
+          text: `${name.trim()}님${affiliationText ? ` (${affiliationText})` : ''} 본인확인 완료 — 기존 식사 신청 내역을 불러왔습니다.`,
         });
       } else {
         setSavedSnapshot({});
@@ -172,7 +178,6 @@ export default function MealForm({
   const activeSummarySource = isSubmitted ? savedSnapshot : meals;
   const selectedCount = sortedConfigs.filter((cfg) => Boolean(activeSummarySource[cfg.slot_key])).length;
 
-  // 요일/메뉴별 실시간 신청 인원 계산
   const filteredStatsConfigs = sortedConfigs.filter((cfg) => {
     if (statsDayFilter === 'ALL') return true;
     return cfg.label.includes(statsDayFilter);
@@ -199,7 +204,6 @@ export default function MealForm({
 
   return (
     <div className="space-y-6">
-      {/* 1. 본인확인 바 */}
       <form onSubmit={handleLookup} className="bg-[#FAF9F6] border border-[#E5E4DF] p-4 sm:p-5">
         <div className="text-[11px] font-medium tracking-widecaps text-[#767570] uppercase mb-3">
           MEMBER VERIFICATION · 본인확인
@@ -243,28 +247,43 @@ export default function MealForm({
       {participantInfo &&
         (participantInfo.cell_corps ||
           participantInfo.cell_group ||
+          participantInfo.seoul_to_jeju_schedule ||
+          participantInfo.jeju_to_seoul_schedule ||
           participantInfo.accompanying_children ||
           participantInfo.note) && (
-          <div className="px-4 py-2.5 bg-[#F5F4F0] border border-[#E5E4DF] text-xs text-[#3D3C38] flex flex-wrap gap-4">
-            {participantInfo.cell_corps && (
-              <span>
-                소속 셀군단: <strong className="font-medium">{participantInfo.cell_corps}</strong>
-              </span>
-            )}
-            {participantInfo.cell_group && (
-              <span>
-                소속셀: <strong className="font-medium">{participantInfo.cell_group}</strong>
-              </span>
-            )}
-            {participantInfo.accompanying_children && (
-              <span>
-                동반 자녀: <strong className="font-medium">{participantInfo.accompanying_children}</strong>
-              </span>
-            )}
-            {participantInfo.note && (
-              <span>
-                비고: <strong className="font-medium">{participantInfo.note}</strong>
-              </span>
+          <div className="px-4 py-2.5 bg-[#F5F4F0] border border-[#E5E4DF] text-xs text-[#3D3C38] space-y-1">
+            <div className="flex flex-wrap gap-4">
+              {participantInfo.cell_corps && (
+                <span>
+                  소속 셀군단: <strong className="font-medium">{participantInfo.cell_corps}</strong>
+                </span>
+              )}
+              {participantInfo.cell_group && (
+                <span>
+                  소속셀: <strong className="font-medium">{participantInfo.cell_group}</strong>
+                </span>
+              )}
+              {participantInfo.accompanying_children && (
+                <span>
+                  동반 자녀: <strong className="font-medium">{participantInfo.accompanying_children}</strong>
+                </span>
+              )}
+            </div>
+            {(participantInfo.seoul_to_jeju_schedule || participantInfo.jeju_to_seoul_schedule) && (
+              <div className="flex flex-wrap gap-4 text-[#55544F]">
+                {participantInfo.seoul_to_jeju_schedule && (
+                  <span>
+                    서울→제주: <strong>[{participantInfo.seoul_to_jeju_airline || '항공'}]</strong>{' '}
+                    {participantInfo.seoul_to_jeju_schedule}
+                  </span>
+                )}
+                {participantInfo.jeju_to_seoul_schedule && (
+                  <span>
+                    제주→서울: <strong>[{participantInfo.jeju_to_seoul_airline || '항공'}]</strong>{' '}
+                    {participantInfo.jeju_to_seoul_schedule}
+                  </span>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -286,7 +305,6 @@ export default function MealForm({
         </div>
       )}
 
-      {/* 2. 각 끼니별 드롭다운 메뉴 선택 */}
       <div className={`space-y-2.5 ${!isLoaded ? 'opacity-60 pointer-events-none' : ''}`}>
         {sortedConfigs.map((cfg) => {
           const options = parseMenuOptions(cfg.menu);
@@ -358,7 +376,6 @@ export default function MealForm({
         })}
       </div>
 
-      {/* 3. 저장 버튼 및 신청완료 배지 */}
       {isLoaded && (
         <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -393,7 +410,6 @@ export default function MealForm({
         </div>
       )}
 
-      {/* 4. 신청 직후 본인 신청 내역 정리표 */}
       {isLoaded && isSubmitted && (
         <div className="border border-[#111111] bg-[#FAF9F6] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E4DF]">
@@ -438,7 +454,6 @@ export default function MealForm({
         </div>
       )}
 
-      {/* 5. 기본 페이지 실시간 식사 신청 상황판 (각 요일/메뉴별 인원 현황) */}
       <div className="pt-6 border-t border-[#E5E4DF] space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -455,7 +470,6 @@ export default function MealForm({
           </span>
         </div>
 
-        {/* 요일 필터 칩 */}
         <div className="flex flex-wrap gap-1.5">
           {DAY_FILTERS.map((df) => (
             <button
@@ -473,7 +487,6 @@ export default function MealForm({
           ))}
         </div>
 
-        {/* 요일/끼니/메뉴별 실시간 집계 카드 */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {filteredStatsConfigs.map((cfg) => {
             const { total, counts } = getSlotStats(cfg);

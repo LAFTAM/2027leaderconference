@@ -26,6 +26,7 @@ import {
   Edit3,
   Check,
   X,
+  Plane,
 } from 'lucide-react';
 import {
   supabase,
@@ -67,15 +68,16 @@ export default function AdminPage() {
 
   const [settings, setSettings] = useState<SeminarSettings>({
     id: 1,
-    badge_text: '2026. 02. 24(수) — 02. 27(토)',
+    badge_text: '2026. 02. 24(수) — 02. 27(토) · JEJU',
     main_title: '2027 리더 컨퍼런스',
-    sub_title: '일정 확인 · 식사 신청 · 길안내 내비게이션 연결',
+    sub_title: '항공편 체크 · 일정표 · 식사 신청 · 길안내',
     admin_pin: '1234',
   });
   const [newPin, setNewPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
 
   const [openMenus, setOpenMenus] = useState({
+    flights: true,
     roster: true,
     meals: true,
     registrations: true,
@@ -99,14 +101,12 @@ export default function AdminPage() {
   const [parsedExcelRows, setParsedExcelRows] = useState<Participant[]>([]);
   const [uploadingRoster, setUploadingRoster] = useState(false);
 
-  // 날짜별 식사 메뉴 및 드롭다운 항목 편집 상태
   const [mealDateFilter, setMealDateFilter] = useState<string>('ALL');
   const [newMealDay, setNewMealDay] = useState<string>('2/24(수)');
   const [newMealSlotName, setNewMealSlotName] = useState<string>('저녁식사');
   const [newMealOptions, setNewMealOptions] = useState<string[]>(['메뉴 1', '메뉴 2']);
   const [newOptionInputBySlot, setNewOptionInputBySlot] = useState<Record<string, string>>({});
 
-  // 신청자 리스트 편집/수정 상태
   const [regSearchQuery, setRegSearchQuery] = useState<string>('');
   const [editingRegKey, setEditingRegKey] = useState<string | null>(null);
   const [editRegDraft, setEditRegDraft] = useState<{
@@ -228,7 +228,6 @@ export default function AdminPage() {
     };
   }, [authed]);
 
-  // 1) Excel 샘플 다운로드 & 업로드
   const downloadSampleExcel = () => {
     const sampleData = [
       {
@@ -236,8 +235,11 @@ export default function AdminPage() {
         '소속 셀군단': '1군단',
         소속셀: '1셀 (강서)',
         연락처: '010-1234-5678',
-        공항도착시간: '2/24 11:30 KE1205',
-        공항출발시간: '2/27 16:40 KE1214',
+        '서울→제주 항공사': '대한항공',
+        '서울→제주 출발·도착': '2/24 08:30 출발 / 09:45 도착 (KE1205)',
+        '제주→서울 항공사': '대한항공',
+        '제주→서울 출발·도착': '2/27 16:40 출발 / 17:55 도착 (KE1214)',
+        '공항 이동': '픽업 필요',
         '동반 자녀': '1명 (아들 7세)',
         비고: '선발대 이동',
       },
@@ -246,8 +248,11 @@ export default function AdminPage() {
         '소속 셀군단': '2군단',
         소속셀: '2셀 (마곡)',
         연락처: '010-2345-6789',
-        공항도착시간: '2/24 12:15 OZ8911',
-        공항출발시간: '2/27 17:20 OZ8920',
+        '서울→제주 항공사': '진에어',
+        '서울→제주 출발·도착': '2/24 09:20 출발 / 10:35 도착 (LJ305)',
+        '제주→서울 항공사': '진에어',
+        '제주→서울 출발·도착': '2/27 17:20 출발 / 18:35 도착 (LJ318)',
+        '공항 이동': '렌터카/자차',
         '동반 자녀': '없음',
         비고: '',
       },
@@ -259,14 +264,17 @@ export default function AdminPage() {
       { wch: 14 },
       { wch: 16 },
       { wch: 18 },
-      { wch: 22 },
-      { wch: 22 },
+      { wch: 16 },
+      { wch: 34 },
+      { wch: 16 },
+      { wch: 34 },
+      { wch: 14 },
       { wch: 22 },
       { wch: 24 },
     ];
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, '명단업로드양식');
-    XLSX.writeFile(wb, '세미나_명단업로드_샘플양식.xlsx');
+    XLSX.utils.book_append_sheet(wb, ws, '명단및항공편양식');
+    XLSX.writeFile(wb, '제주_리더컨퍼런스_명단및항공편_샘플.xlsx');
   };
 
   const handleExcelFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -290,15 +298,29 @@ export default function AdminPage() {
 
         if (!name || phoneLast4.length !== 4) return;
 
+        const s2jAirline = String(row['서울→제주 항공사'] || row['입도항공사'] || '').trim();
+        const s2jSched = String(
+          row['서울→제주 출발·도착'] || row['공항도착시간'] || row['입도스케줄'] || ''
+        ).trim();
+        const j2sAirline = String(row['제주→서울 항공사'] || row['출도항공사'] || '').trim();
+        const j2sSched = String(
+          row['제주→서울 출발·도착'] || row['공항출발시간'] || row['출도스케줄'] || ''
+        ).trim();
+
         mapped.push({
           user_key: `${name}_${phoneLast4}`,
           name,
-          cell_corps: String(row['소속 셀군단'] || row['셀군단'] || row['군단'] || '').trim(),
+          cell_corps: String(row['소속 셀군단'] || row['셀군단'] || '').trim(),
           cell_group: String(row['소속셀'] || row['셀'] || '').trim(),
           phone: rawPhone,
           phone_last4: phoneLast4,
-          airport_arrival: String(row['공항도착시간'] || '').trim(),
-          airport_departure: String(row['공항출발시간'] || '').trim(),
+          seoul_to_jeju_airline: s2jAirline,
+          seoul_to_jeju_schedule: s2jSched,
+          jeju_to_seoul_airline: j2sAirline,
+          jeju_to_seoul_schedule: j2sSched,
+          airport_transfer: String(row['공항 이동'] || '').trim(),
+          airport_arrival: [s2jAirline, s2jSched].filter(Boolean).join(' '),
+          airport_departure: [j2sAirline, j2sSched].filter(Boolean).join(' '),
           accompanying_children: String(row['동반 자녀'] || row['동반자녀'] || '').trim(),
           note: String(row['비고'] || '').trim(),
           updated_at: new Date().toISOString(),
@@ -306,7 +328,7 @@ export default function AdminPage() {
       });
 
       if (mapped.length === 0) {
-        alert('유효한 명단 데이터를 찾지 못했습니다. 필수 컬럼명(이름, 연락처)이 정확히 포함되어 있는지 확인해주세요.');
+        alert('유효한 명단 데이터를 찾지 못했습니다. 필수 컬럼명(이름, 연락처)을 확인해주세요.');
       } else {
         setParsedExcelRows(mapped);
       }
@@ -333,7 +355,7 @@ export default function AdminPage() {
       if (error) {
         alert('명단 업로드 실패: ' + error.message);
       } else {
-        alert(`총 ${uniqueList.length}명의 명단이 성공적으로 등록/업데이트되었습니다.`);
+        alert(`총 ${uniqueList.length}명의 명단 및 항공편 정보가 등록되었습니다.`);
         setParsedExcelRows([]);
         await checkSync(false);
       }
@@ -344,12 +366,11 @@ export default function AdminPage() {
   };
 
   const clearAllParticipants = async () => {
-    if (!confirm('등록된 전체 명단 데이터를 모두 삭제하시겠습니까? (식사 신청 내역은 유지됩니다)')) return;
+    if (!confirm('등록된 전체 명단 및 항공편 데이터를 삭제하시겠습니까?')) return;
     await supabase.from('participants').delete().neq('user_key', '');
     await checkSync(false);
   };
 
-  // 2) 날짜별 식사 메뉴 추가 / 드롭다운 메뉴 항목 개별 추가·편집·삭제
   const addMealSlot = async (e: React.FormEvent) => {
     e.preventDefault();
     const combinedLabel = `${newMealDay.trim()} ${newMealSlotName.trim()}`.trim();
@@ -467,7 +488,6 @@ export default function AdminPage() {
     return { total, countsByOption };
   };
 
-  // 3) 신청자 리스트 편집 / 수정 / 추가 / 삭제
   const startEditRegistration = (reg: MealRegistration) => {
     const draftMeals: Record<string, string> = {};
     mealConfigs.forEach((cfg) => {
@@ -563,7 +583,6 @@ export default function AdminPage() {
     }
   };
 
-  // 4) 미신청자 / 신청자 대조
   const regMap = new Map<string, MealRegistration>();
   registrations.forEach((r) => regMap.set(r.user_key, r));
 
@@ -618,8 +637,11 @@ export default function AdminPage() {
       '소속 셀군단': p.cell_corps || '',
       소속셀: p.cell_group || '',
       연락처: p.phone,
-      공항도착시간: p.airport_arrival || '',
-      공항출발시간: p.airport_departure || '',
+      '서울→제주 항공사': p.seoul_to_jeju_airline || '',
+      '서울→제주 출발·도착': p.seoul_to_jeju_schedule || p.airport_arrival || '',
+      '제주→서울 항공사': p.jeju_to_seoul_airline || '',
+      '제주→서울 출발·도착': p.jeju_to_seoul_schedule || p.airport_departure || '',
+      '공항 이동': p.airport_transfer || '',
       '동반 자녀': p.accompanying_children || '',
       비고: p.note || '',
     }));
@@ -647,8 +669,11 @@ export default function AdminPage() {
         '소속 셀군단': p?.cell_corps || '',
         소속셀: p?.cell_group || '',
         연락처: p?.phone || (r?.phone_last4 ? `뒤4자리(${r.phone_last4})` : ''),
-        공항도착시간: p?.airport_arrival || '',
-        공항출발시간: p?.airport_departure || '',
+        '서울→제주 항공사': p?.seoul_to_jeju_airline || '',
+        '서울→제주 출발·도착': p?.seoul_to_jeju_schedule || p?.airport_arrival || '',
+        '제주→서울 항공사': p?.jeju_to_seoul_airline || '',
+        '제주→서울 출발·도착': p?.jeju_to_seoul_schedule || p?.airport_departure || '',
+        '공항 이동': p?.airport_transfer || '',
         '동반 자녀': p?.accompanying_children || '',
         비고: p?.note || '',
       };
@@ -662,8 +687,8 @@ export default function AdminPage() {
 
     const ws = XLSX.utils.json_to_sheet(summaryRows);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, '전체식사현황');
-    XLSX.writeFile(wb, `세미나_전체명단_메뉴선택현황_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, ws, '전체현황');
+    XLSX.writeFile(wb, `2027리더컨퍼런스_항공및식사현황_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   const saveTitles = async (e: React.FormEvent) => {
@@ -766,7 +791,7 @@ export default function AdminPage() {
             관리자 인증
           </h1>
           <p className="text-xs sm:text-sm text-[#55544F] mt-2 mb-6">
-            명단 관리, 드롭메뉴 설정, 신청자 편집 및 미신청자 조회는 ADMIN 권한으로만 접근할 수 있습니다.
+            항공편 조회, 명단 관리, 드롭메뉴 설정 및 미신청자 조회는 ADMIN 권한으로만 접근할 수 있습니다.
           </p>
 
           <form onSubmit={handleLogin} className="space-y-4">
@@ -867,7 +892,65 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* 1. 대량 명단 Excel 업로드 */}
+        {/* 1. 참가자 제주도 항공편 스케줄 및 항공사 현황 */}
+        <section className="bg-white border border-[#E5E4DF]">
+          <button
+            type="button"
+            onClick={() => toggleMenu('flights')}
+            className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition"
+          >
+            <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
+              <Plane className="w-4 h-4 text-[#55544F]" />
+              <span>1. 참가자 항공편 스케줄 및 항공사 현황 ({participants.length}명)</span>
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-[#767570] transition-transform ${
+                openMenus.flights ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {openMenus.flights && (
+            <div className="px-6 pb-6 pt-4 border-t border-[#EFECE6] space-y-3">
+              {participants.length === 0 ? (
+                <div className="p-4 bg-[#FAF9F6] border border-[#E5E4DF] text-xs text-[#6E6D68]">
+                  참가자가 [항공편 체크 작성] 탭에서 저장하거나 [2. 대량 명단 Excel 업로드]로 등록하면 항공편 목록이 표시됩니다.
+                </div>
+              ) : (
+                <div className="max-h-72 overflow-auto border border-[#E5E4DF]">
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-[#F5F4F0] text-[#55544F] border-b border-[#E5E4DF] sticky top-0">
+                      <tr>
+                        <th className="p-2.5">이름</th>
+                        <th className="p-2.5">소속</th>
+                        <th className="p-2.5">서울→제주 항공사</th>
+                        <th className="p-2.5">서울→제주 스케줄</th>
+                        <th className="p-2.5">제주→서울 항공사</th>
+                        <th className="p-2.5">제주→서울 스케줄</th>
+                        <th className="p-2.5">공항 이동</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EFECE6]">
+                      {participants.map((p) => (
+                        <tr key={p.user_key} className="hover:bg-[#FAF9F6]">
+                          <td className="p-2.5 font-medium text-[#111111]">{p.name}</td>
+                          <td className="p-2.5">{[p.cell_corps, p.cell_group].filter(Boolean).join(' · ')}</td>
+                          <td className="p-2.5 font-medium text-[#111111]">{p.seoul_to_jeju_airline || '-'}</td>
+                          <td className="p-2.5">{p.seoul_to_jeju_schedule || p.airport_arrival || '-'}</td>
+                          <td className="p-2.5 font-medium text-[#111111]">{p.jeju_to_seoul_airline || '-'}</td>
+                          <td className="p-2.5">{p.jeju_to_seoul_schedule || p.airport_departure || '-'}</td>
+                          <td className="p-2.5">{p.airport_transfer || '-'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* 2. 대량 명단 Excel 업로드 */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -876,7 +959,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <Users className="w-4 h-4 text-[#55544F]" />
-              <span>1. 대량 명단 Excel 업로드 (등록 인원: {participants.length}명)</span>
+              <span>2. 대량 명단 Excel 업로드 (등록 인원: {participants.length}명)</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -890,7 +973,7 @@ export default function AdminPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAF9F6] p-4 border border-[#E5E4DF]">
                 <div className="text-xs text-[#6E6D68] space-y-1">
                   <div className="font-medium text-[#111111] text-sm">
-                    컬럼 형식: 이름 / 소속 셀군단 / 소속셀 / 연락처 / 공항도착시간 / 공항출발시간 / 동반 자녀 / 비고
+                    컬럼 형식: 이름 / 소속 셀군단 / 소속셀 / 연락처 / 서울→제주 항공사 / 서울→제주 출발·도착 / 제주→서울 항공사 / 제주→서울 출발·도착 / 공항 이동 / 동반 자녀 / 비고
                   </div>
                   <p>샘플 양식을 다운로드해 작성한 뒤 업로드하면 미신청자 대조와 자동 연동됩니다.</p>
                 </div>
@@ -951,8 +1034,8 @@ export default function AdminPage() {
                           <th className="p-2">소속 셀군단</th>
                           <th className="p-2">소속셀</th>
                           <th className="p-2">연락처</th>
-                          <th className="p-2">공항도착시간</th>
-                          <th className="p-2">공항출발시간</th>
+                          <th className="p-2">서울→제주</th>
+                          <th className="p-2">제주→서울</th>
                           <th className="p-2">동반 자녀</th>
                           <th className="p-2">비고</th>
                         </tr>
@@ -964,8 +1047,12 @@ export default function AdminPage() {
                             <td className="p-2">{r.cell_corps}</td>
                             <td className="p-2">{r.cell_group}</td>
                             <td className="p-2">{r.phone}</td>
-                            <td className="p-2">{r.airport_arrival}</td>
-                            <td className="p-2">{r.airport_departure}</td>
+                            <td className="p-2">
+                              {r.seoul_to_jeju_airline} {r.seoul_to_jeju_schedule}
+                            </td>
+                            <td className="p-2">
+                              {r.jeju_to_seoul_airline} {r.jeju_to_seoul_schedule}
+                            </td>
                             <td className="p-2">{r.accompanying_children}</td>
                             <td className="p-2">{r.note}</td>
                           </tr>
@@ -977,54 +1064,21 @@ export default function AdminPage() {
               )}
 
               {participants.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-[#6E6D68]">등록된 전체 명단 ({participants.length}명)</span>
-                    <button
-                      type="button"
-                      onClick={clearAllParticipants}
-                      className="text-xs text-[#8A1C1C] hover:underline"
-                    >
-                      전체 명단 초기화
-                    </button>
-                  </div>
-                  <div className="max-h-60 overflow-auto border border-[#E5E4DF]">
-                    <table className="w-full text-xs text-left">
-                      <thead className="bg-[#F5F4F0] text-[#55544F] border-b border-[#E5E4DF] sticky top-0">
-                        <tr>
-                          <th className="p-2.5">이름</th>
-                          <th className="p-2.5">소속 셀군단</th>
-                          <th className="p-2.5">소속셀</th>
-                          <th className="p-2.5">연락처</th>
-                          <th className="p-2.5">공항도착</th>
-                          <th className="p-2.5">공항출발</th>
-                          <th className="p-2.5">동반 자녀</th>
-                          <th className="p-2.5">비고</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#EFECE6]">
-                        {participants.map((p) => (
-                          <tr key={p.user_key} className="hover:bg-[#FAF9F6]">
-                            <td className="p-2.5 font-medium text-[#111111]">{p.name}</td>
-                            <td className="p-2.5">{p.cell_corps}</td>
-                            <td className="p-2.5">{p.cell_group}</td>
-                            <td className="p-2.5">{p.phone}</td>
-                            <td className="p-2.5">{p.airport_arrival}</td>
-                            <td className="p-2.5">{p.airport_departure}</td>
-                            <td className="p-2.5">{p.accompanying_children}</td>
-                            <td className="p-2.5 text-[#6E6D68]">{p.note}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={clearAllParticipants}
+                    className="text-xs text-[#8A1C1C] hover:underline"
+                  >
+                    전체 명단 초기화
+                  </button>
                 </div>
               )}
             </div>
           )}
         </section>
 
-        {/* 2. 날짜별 식사 메뉴 및 드롭메뉴 옵션 설정 (개별 추가·편집·삭제) */}
+        {/* 3. 날짜별 식사 메뉴 및 드롭메뉴 옵션 설정 */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -1033,7 +1087,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <Utensils className="w-4 h-4 text-[#55544F]" />
-              <span>2. 식사 메뉴 & 드롭메뉴 항목 설정 (날짜별 즉시 추가·편집·삭제)</span>
+              <span>3. 식사 메뉴 & 드롭메뉴 항목 설정 (날짜별 즉시 추가·편집·삭제)</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -1044,7 +1098,6 @@ export default function AdminPage() {
 
           {openMenus.meals && (
             <div className="px-6 pb-6 pt-4 border-t border-[#EFECE6] space-y-5">
-              {/* 날짜 필터 탭 */}
               <div className="flex flex-wrap items-center gap-1.5 border-b border-[#EFECE6] pb-3">
                 {DATE_TABS.map((dt) => (
                   <button
@@ -1062,7 +1115,6 @@ export default function AdminPage() {
                 ))}
               </div>
 
-              {/* 새 식사 끼니 + 드롭다운 항목 추가 박스 */}
               <form
                 onSubmit={addMealSlot}
                 className="p-4 bg-[#FAF9F6] border border-[#E5E4DF] space-y-3"
@@ -1140,7 +1192,6 @@ export default function AdminPage() {
                 </div>
               </form>
 
-              {/* 기존 끼니 카드 — 드롭다운 메뉴 항목 개별 추가·편집·삭제 + 실제 드롭다운 미리보기 */}
               <div className="space-y-4">
                 {filteredMealConfigs.length === 0 ? (
                   <div className="p-6 text-center text-xs text-[#767570] border border-[#E5E4DF] bg-[#FAF9F6]">
@@ -1158,7 +1209,6 @@ export default function AdminPage() {
                         key={cfg.slot_key}
                         className="p-4 sm:p-5 bg-white border border-[#E5E4DF] space-y-3.5"
                       >
-                        {/* 상단: 끼니 제목 수정 + 실시간 신청 합계 */}
                         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EFECE6]">
                           <input
                             type="text"
@@ -1199,7 +1249,6 @@ export default function AdminPage() {
                           </div>
                         </div>
 
-                        {/* 중단: 드롭다운에 들어갈 개별 메뉴 항목 편집 & 삭제 & 추가 */}
                         <div className="space-y-2">
                           <div className="text-[11px] font-medium text-[#767570]">
                             드롭메뉴 선택지 편집 (각 항목을 직접 수정·삭제하거나 새 메뉴를 추가하세요)
@@ -1236,7 +1285,6 @@ export default function AdminPage() {
                               </div>
                             ))}
 
-                            {/* 새 드롭다운 메뉴 항목 즉시 추가 입력칸 */}
                             <div className="flex items-center border border-dashed border-[#8E8D87] bg-white">
                               <input
                                 type="text"
@@ -1267,7 +1315,6 @@ export default function AdminPage() {
                           </div>
                         </div>
 
-                        {/* 하단: 참가자 드롭다운 미리보기 + 저장/끼니 삭제 버튼 */}
                         <div className="pt-2.5 border-t border-[#EFECE6] flex flex-wrap items-center justify-between gap-3">
                           <div className="flex items-center gap-2 text-xs text-[#55544F]">
                             <span>드롭메뉴 미리보기:</span>
@@ -1309,7 +1356,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 3. 신청자 리스트 편집 및 수정 메뉴 (ADMIN 전용) */}
+        {/* 4. 신청자 리스트 편집 및 수정 */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -1318,7 +1365,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <Edit3 className="w-4 h-4 text-[#55544F]" />
-              <span>3. 신청자 리스트 편집 및 수정 (신청 내역 {registrations.length}건)</span>
+              <span>4. 신청자 리스트 편집 및 수정 (식사 신청 {registrations.length}건)</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -1581,7 +1628,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 4. 식사 미신청자 / 신청자 확인 (ADMIN 전용) */}
+        {/* 5. 식사 미신청자 / 신청자 확인 (ADMIN 전용) */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -1590,7 +1637,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <UserX className="w-4 h-4 text-[#55544F]" />
-              <span>4. 식사 미신청자 · 신청자 확인 (ADMIN 전용)</span>
+              <span>5. 식사 미신청자 · 신청자 확인 (ADMIN 전용)</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -1603,7 +1650,7 @@ export default function AdminPage() {
             <div className="px-6 pb-6 pt-4 border-t border-[#EFECE6] space-y-4">
               {participants.length === 0 ? (
                 <div className="p-4 bg-[#FAF9F6] border border-[#E5E4DF] text-[#55544F] text-xs">
-                  먼저 <strong>[1. 대량 명단 Excel 업로드]</strong>에서 전체 참가자 명단을 등록하면 미신청자를 확인할 수 있습니다.
+                  먼저 <strong>[2. 대량 명단 Excel 업로드]</strong>에서 전체 참가자 명단을 등록하면 미신청자를 확인할 수 있습니다.
                 </div>
               ) : (
                 <>
@@ -1732,7 +1779,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 5. 페이지 제목 및 기간 문구 수정 */}
+        {/* 6. 페이지 제목 및 기간 문구 수정 */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -1741,7 +1788,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <Type className="w-4 h-4 text-[#55544F]" />
-              <span>5. 페이지 제목 및 기간 문구 수정</span>
+              <span>6. 페이지 제목 및 기간 문구 수정</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -1789,7 +1836,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 6. ADMIN 비밀번호 변경 */}
+        {/* 7. ADMIN 비밀번호 변경 */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -1798,7 +1845,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <KeyRound className="w-4 h-4 text-[#55544F]" />
-              <span>6. ADMIN 비밀번호 변경</span>
+              <span>7. ADMIN 비밀번호 변경</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -1836,7 +1883,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 7. 길안내 목적지 등록/관리 */}
+        {/* 8. 길안내 목적지 등록/관리 */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -1845,7 +1892,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <Navigation className="w-4 h-4 text-[#55544F]" />
-              <span>7. 길안내 목적지 등록/관리</span>
+              <span>8. 길안내 목적지 등록/관리</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
@@ -1862,7 +1909,7 @@ export default function AdminPage() {
               >
                 <input
                   type="text"
-                  placeholder="장소명 (예: 세미나 본관)"
+                  placeholder="장소명 (예: 제주 세미나 본관)"
                   value={newLoc.title}
                   onChange={(e) => setNewLoc({ ...newLoc, title: e.target.value })}
                   className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
@@ -1876,14 +1923,14 @@ export default function AdminPage() {
                 />
                 <input
                   type="text"
-                  placeholder="위도 (예: 37.6599)"
+                  placeholder="위도 (예: 33.4507)"
                   value={newLoc.lat}
                   onChange={(e) => setNewLoc({ ...newLoc, lat: e.target.value })}
                   className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
                 />
                 <input
                   type="text"
-                  placeholder="경도 (예: 128.6705)"
+                  placeholder="경도 (예: 126.5706)"
                   value={newLoc.lng}
                   onChange={(e) => setNewLoc({ ...newLoc, lng: e.target.value })}
                   className="px-3 py-2 border border-[#DCDAD4] text-sm bg-white"
@@ -1928,7 +1975,7 @@ export default function AdminPage() {
           )}
         </section>
 
-        {/* 8. 세미나 일정표 관리 */}
+        {/* 9. 세미나 일정표 관리 */}
         <section className="bg-white border border-[#E5E4DF]">
           <button
             type="button"
@@ -1937,7 +1984,7 @@ export default function AdminPage() {
           >
             <span className="flex items-center gap-3 font-medium text-[#111111] text-sm sm:text-base">
               <Calendar className="w-4 h-4 text-[#55544F]" />
-              <span>8. 세미나 일정표 관리</span>
+              <span>9. 세미나 일정표 관리</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 text-[#767570] transition-transform ${
