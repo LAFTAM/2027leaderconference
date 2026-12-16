@@ -98,7 +98,19 @@ export const AIRLINE_OPTIONS = [
   '미정',
 ];
 
+export const SEOUL_TO_JEJU_DATE_OPTIONS = [
+  '2/22(월)',
+  '2/23(화)',
+  '2/24(수)',
+  '2/25(목)',
+  '2/26(금)',
+  '2/27(토)',
+  '2/28(일)',
+  '기타일정',
+];
+
 export const FLIGHT_DATE_OPTIONS = [
+  '2/22(월)',
   '2/23(화)',
   '2/24(수)',
   '2/25(목)',

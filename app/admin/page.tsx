@@ -232,8 +232,8 @@ export default function AdminPage() {
     const sampleData = [
       {
         이름: '홍길동',
-        '소속 셀군단': '1군단',
-        소속셀: '1셀 (강서)',
+        '소속 셀군단': '천의진 셀군단',
+        소속셀: '천의진셀',
         연락처: '010-1234-5678',
         '서울→제주 항공사': '대한항공',
         '서울→제주 출발·도착': '2/24 08:30 출발 / 09:45 도착 (KE1205)',
@@ -244,8 +244,8 @@ export default function AdminPage() {
       },
       {
         이름: '김영희',
-        '소속 셀군단': '2군단',
-        소속셀: '2셀 (마곡)',
+        '소속 셀군단': '천의진 셀군단',
+        소속셀: '천의진셀',
         연락처: '010-2345-6789',
         '서울→제주 항공사': '진에어',
         '서울→제주 출발·도착': '2/24 09:20 출발 / 10:35 도착 (LJ305)',
@@ -1371,7 +1371,7 @@ export default function AdminPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <input
                   type="text"
-                  placeholder="이름, 뒤 4자리, 셀군단/소속셀 검색..."
+                  placeholder="이름, 뒤 4자리, 천의진 셀군단/천의진셀 검색..."
                   value={regSearchQuery}
                   onChange={(e) => setRegSearchQuery(e.target.value)}
                   className="w-full sm:w-72 px-3.5 py-2 border border-[#DCDAD4] text-xs sm:text-sm bg-white focus:border-[#111111] focus:outline-none"

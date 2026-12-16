@@ -5,6 +5,7 @@ import { Plane, UserCheck, CheckCircle2, ClipboardList, ChevronDown } from 'luci
 import {
   supabase,
   AIRLINE_OPTIONS,
+  SEOUL_TO_JEJU_DATE_OPTIONS,
   FLIGHT_DATE_OPTIONS,
   HOUR_OPTIONS,
   MINUTE_OPTIONS,
@@ -383,7 +384,7 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
             <label className="block text-xs text-[#6E6D68] mb-1">소속 셀군단</label>
             <input
               type="text"
-              placeholder="예: 1군단"
+              placeholder="예: 천의진 셀군단"
               value={formData.cell_corps}
               onChange={(e) => {
                 setFormData({ ...formData, cell_corps: e.target.value });
@@ -396,7 +397,7 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
             <label className="block text-xs text-[#6E6D68] mb-1">소속셀</label>
             <input
               type="text"
-              placeholder="예: 1셀 (강서)"
+              placeholder="예: 천의진셀"
               value={formData.cell_group}
               onChange={(e) => {
                 setFormData({ ...formData, cell_group: e.target.value });
@@ -477,7 +478,7 @@ export default function FlightForm({ onSaved }: { onSaved?: () => void }) {
                   }}
                   className="w-full appearance-none pl-3 pr-8 py-2 border border-[#DCDAD4] text-sm bg-white focus:border-[#111111] focus:outline-none"
                 >
-                  {FLIGHT_DATE_OPTIONS.map((d) => (
+                  {SEOUL_TO_JEJU_DATE_OPTIONS.map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
